@@ -1,0 +1,7 @@
+/dist/
+.vs/
+*.user
+*.suo
+*.pdb
+Thumbs.db
+Desktop.ini
