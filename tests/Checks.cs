@@ -3,9 +3,45 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 partial class Luma
 {
+    static void Scroll(UIElement target, int delta)
+    {
+        target.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta)
+        {
+            RoutedEvent = Mouse.PreviewMouseWheelEvent
+        });
+    }
+
+    bool CheckBrightnessWheel()
+    {
+        Enable(true);
+        var value = Get<TextBlock>("LightValue");
+        try
+        {
+            Scroll(value, 120);
+            if (value.Text != "50%" || pending[Panel.Brightness] != 50) return false;
+            Scroll(light, -120);
+            if (value.Text != "48%") return false;
+            Apply(Panel.Brightness, 99);
+            Scroll(Get<Grid>("BrightnessRow"), 120);
+            if (light.Value != 100) return false;
+            Apply(Panel.Brightness, 1);
+            Scroll(value, -120);
+            if (light.Value != 0) return false;
+            Apply(Panel.Brightness, -1);
+            Scroll(value, 120);
+            return light.Value == 0 && value.Text == "—";
+        }
+        finally
+        {
+            timer.Stop();
+            pending.Clear();
+        }
+    }
+
     // Exercise the real bindings without opening a monitor or sending DDC commands.
     public static bool CheckWidget()
     {
@@ -27,7 +63,7 @@ partial class Luma
             && widget.colors[5].FontWeight == FontWeights.SemiBold
             && widget.Get<Button>("Language").Content.ToString().Contains("Русский")
             && widget.Get<System.Windows.Controls.Primitives.UniformGrid>("Choices").Children.Count == Panel.Languages.Count
-            && widget.pending.Count == 0;
+            && widget.pending.Count == 0 && widget.CheckBrightnessWheel();
         widget.win.Close();
         return ok;
     }

@@ -101,11 +101,8 @@ partial class Luma
             if (!updating)
                 Queue(Panel.Brightness, (int)light.Value);
         };
-        light.PreviewMouseWheel += (s, e) =>
-        {
-            light.Value += Math.Sign(e.Delta) * 2;
-            e.Handled = true;
-        };
+        light.PreviewMouseWheel += AdjustBrightness;
+        Get<Grid>("BrightnessRow").PreviewMouseWheel += AdjustBrightness;
         On("Night", () => light.Value = 20);
         On("Usual", () => light.Value = 48);
         On("Day", () => light.Value = 80);
@@ -119,6 +116,13 @@ partial class Luma
             Flush();
         };
         Enable(false);
+    }
+
+    void AdjustBrightness(object sender, MouseWheelEventArgs e)
+    {
+        if (!light.IsEnabled || e.Delta == 0) return;
+        light.Value += Math.Sign(e.Delta) * 2;
+        e.Handled = true;
     }
 
     void ShowValue()
