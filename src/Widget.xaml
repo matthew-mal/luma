@@ -132,10 +132,18 @@
           <Button Name="Undo" Content="Вернуть" />
         </UniformGrid>
       </StackPanel>
-      <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
-        <Ellipse Name="Dot" Fill="#FFCB6D" Width="7" Height="7" Margin="0,1,7,0" />
-        <TextBlock Name="State" Text="Подключение…" Foreground="#B6BFCE" FontSize="12" />
-      </StackPanel>
+      <Grid Margin="0,11,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse Name="Dot" Fill="#FFCB6D" Width="7" Height="7" Margin="0,1,7,0" />
+          <TextBlock Name="State" Text="Подключение…" Foreground="#B6BFCE" FontSize="12" MaxWidth="164" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <Button Grid.Column="1" Name="Update" FontSize="12" Height="27" MinWidth="100" Margin="0" Foreground="#BDD0FF" />
+      </Grid>
+      <TextBlock Name="UpdateError" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="#FFD18A" FontSize="13" />
       <TextBlock Name="Error" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="#FFD18A" FontSize="13" />
     </StackPanel>
   </Border>

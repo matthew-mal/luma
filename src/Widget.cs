@@ -54,7 +54,7 @@ partial class Luma
         win.Show();
         Position();
         win.Activate();
-        if (!busy && pending.Count == 0)
+        if (!installing && !busy && pending.Count == 0)
             Refresh();
     }
 

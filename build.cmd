@@ -8,7 +8,7 @@ if not exist "%fx%\csc.exe" (
   exit /b 1
 )
 if not exist dist mkdir dist
-set "opts=/nologo /codepage:65001 /optimize+ /warnaserror+ /r:System.Windows.Forms.dll"
+set "opts=/nologo /codepage:65001 /optimize+ /warnaserror+ /r:System.Windows.Forms.dll /r:System.Net.Http.dll"
 "%fx%\csc.exe" %opts% /target:winexe /win32icon:src\Luma.ico /out:dist\Luma.exe ^
   /r:System.Drawing.dll /r:System.Xaml.dll /r:"%w%\WindowsBase.dll" ^
   /r:"%w%\PresentationCore.dll" /r:"%w%\PresentationFramework.dll" ^
@@ -17,12 +17,15 @@ if errorlevel 1 exit /b 1
 "%fx%\csc.exe" %opts% /target:winexe /win32icon:src\Luma.ico /out:dist\Luma-Setup.exe ^
   /win32manifest:setup\app.manifest /resource:dist\Luma.exe,Luma.exe setup\Setup.cs
 if errorlevel 1 exit /b 1
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $sha=[Security.Cryptography.SHA256]::Create(); $lines=foreach($name in 'Luma.exe','Luma-Setup.exe'){[BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes('dist\'+$name))).Replace('-','').ToLowerInvariant()+'  '+$name}; [IO.File]::WriteAllLines('dist\SHA256SUMS.txt',[string[]]$lines,[Text.Encoding]::ASCII)"
+if errorlevel 1 exit /b 1
 if /i not "%~1"=="test" exit /b 0
 "%fx%\csc.exe" %opts% /target:exe /main:Checks /out:dist\Checks.exe ^
   /r:System.Drawing.dll /r:System.Xaml.dll /r:"%w%\WindowsBase.dll" ^
   /r:"%w%\PresentationCore.dll" /r:"%w%\PresentationFramework.dll" ^
   /resource:dist\Luma.exe,Luma.exe /resource:src\Widget.xaml,Widget.xaml ^
-  src\Panel.cs src\Widget.cs src\Display.cs src\Rates.cs setup\Setup.cs tests\Checks.cs
+  src\Panel.cs src\Widget.cs src\Display.cs src\Rates.cs src\Updates.cs src\Releases.cs ^
+  src\UpdateInstaller.cs setup\Setup.cs tests\Checks.cs
 if errorlevel 1 exit /b 1
 dist\Checks.exe
 exit /b %errorlevel%

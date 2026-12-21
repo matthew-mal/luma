@@ -11,6 +11,14 @@ partial class Luma
     {
         var widget = new Luma();
         widget.Setup();
+        using (var menu = new System.Windows.Forms.ContextMenuStrip())
+        {
+            widget.SetupUpdates(menu);
+            widget.available = new Version(1, 2, 0, 0);
+            widget.RenderUpdates(null);
+            if (widget.updateButton.Content.ToString() != "Обновить до 1.2.0" ||
+                menu.Items[0].Text != widget.updateButton.Content.ToString()) return false;
+        }
         widget.Apply(Panel.Brightness, 48);
         widget.Apply(Panel.ColorPreset, Panel.ColorCommand(6));
         widget.Apply(Panel.OsdLanguage, 9);
@@ -27,6 +35,37 @@ partial class Luma
 
 static class Checks
 {
+    static void Reject(Action operation)
+    {
+        try { operation(); }
+        catch (InvalidDataException) { return; }
+        throw new InvalidOperationException("Accepted invalid update");
+    }
+
+    static void CheckUpdates(string folder)
+    {
+        const string prefix = "https://github.com/matthew-mal/luma/releases/tag/";
+        Assert(Releases.ParseTag(prefix + "v1.10.0") > Releases.ParseTag(prefix + "v1.9.9"), "Version order");
+        Reject(() => Releases.ParseTag(prefix + "v2.0.0-beta"));
+        Reject(() => Releases.ParseTag("https://example.com/releases/tag/v2.0.0"));
+        const string hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        byte[] abc = { 97, 98, 99 };
+        Releases.Verify(abc, hash + "  Luma.exe\r\n");
+        Reject(() => Releases.Verify(abc, hash + "  Luma-Setup.exe"));
+        Reject(() => Releases.Verify(new byte[0], hash + "  Luma.exe"));
+        string target = Path.Combine(folder, "running");
+        string next = Path.Combine(folder, "new");
+        string backup = Path.Combine(folder, "backup");
+        File.WriteAllText(target, "old");
+        File.WriteAllText(next, "new");
+        Reject(() => UpdateInstaller.Swap(target, next, backup, delegate { throw new InvalidDataException(); }));
+        Assert(File.ReadAllText(target) == "old" && File.Exists(next), "Rollback failed");
+        UpdateInstaller.Swap(target, next, backup, delegate { });
+        Assert(File.ReadAllText(target) == "new" && File.ReadAllText(backup) == "old", "Swap failed");
+        File.Delete(target);
+        File.Delete(backup);
+    }
+
     static void Assert(bool condition, string message)
     {
         if (!condition)
@@ -46,6 +85,7 @@ static class Checks
 
         string root = Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
         string app = Path.Combine(root, "App");
+        CheckUpdates(root);
         string programs = Directory.CreateDirectory(Path.Combine(root, "Programs")).FullName;
         string startup = Directory.CreateDirectory(Path.Combine(root, "Startup")).FullName;
         string link = Path.Combine(startup, "Luma.lnk");
@@ -61,6 +101,6 @@ static class Checks
         File.Delete(Path.Combine(programs, "Luma.lnk"));
         foreach (string dir in new[] { app, programs, startup, root })
             Directory.Delete(dir);
-        Console.WriteLine("OK: presets, language codes, XAML, install, upgrade, startup");
+        Console.WriteLine("OK: presets, language codes, XAML, install, startup, releases, SHA-256, swap, rollback");
     }
 }

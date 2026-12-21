@@ -1,0 +1,128 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
+
+partial class Luma
+{
+    Forms.NotifyIcon tray = null;
+    readonly DispatcherTimer updateTimer = new DispatcherTimer();
+    Forms.ToolStripItem updateItem;
+    Button updateButton;
+    Version available;
+    bool checking, installing;
+
+    void SetupUpdates(Forms.ContextMenuStrip menu)
+    {
+        updateButton = Get<Button>("Update");
+        updateItem = menu.Items.Add("Проверить обновления", null, delegate { UpdateClick(); });
+        On("Update", UpdateClick);
+        updateTimer.Tick += delegate { CheckUpdates(false); };
+        RenderUpdates(null);
+    }
+
+    void RenderUpdates(string message)
+    {
+        bool enabled = !checking && !installing;
+        string label = "Обновить до " + (available == null ? "" : available.ToString(3));
+        string version = "Luma " + Releases.Installed.ToString(3);
+        updateButton.IsEnabled = updateItem.Enabled = enabled;
+        updateButton.Content = installing ? "Обновление…" : checking ? "Проверка…" :
+            available == null ? version + "  ↻" : label;
+        updateButton.Background = Paint(available == null ? "#2B303B" : "#AFC4FF");
+        updateButton.Foreground = Paint(available == null ? "#BDD0FF" : "#142449");
+        updateButton.ToolTip = message ?? (available == null ? "Проверить обновления на GitHub" : "Установить и перезапустить Luma");
+        updateItem.Text = !enabled || available != null ? updateButton.Content.ToString() : "Проверить обновления";
+        if (tray != null) tray.Text = available == null ? version + " · MSI MAG 245F X24" : "Luma · " + label;
+    }
+
+    void UpdateMessage(string text)
+    {
+        var block = Get<TextBlock>("UpdateError");
+        block.Text = text ?? "";
+        block.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    void UpdateClick()
+    {
+        if (checking || installing) return;
+        if (available == null) CheckUpdates(true);
+        else InstallUpdate();
+    }
+
+    async void CheckUpdates(bool manual)
+    {
+        if (checking || installing) return;
+        updateTimer.Stop();
+        checking = true;
+        RenderUpdates(null);
+        string message = null;
+        bool success = false;
+        try
+        {
+            Version latest = await Releases.Latest();
+            bool notify = latest > Releases.Installed && latest != available;
+            available = latest > Releases.Installed ? latest : null;
+            success = true;
+            UpdateMessage(null);
+            if (notify && !win.IsVisible && tray != null)
+                tray.ShowBalloonTip(5000, "Доступна Luma " + latest.ToString(3),
+                    "Откройте виджет или меню значка, чтобы обновиться.", Forms.ToolTipIcon.Info);
+            if (available == null) message = "Установлена последняя версия Luma";
+        }
+        catch (Exception)
+        {
+            message = "GitHub недоступен. Повторите проверку позже.";
+        }
+        finally
+        {
+            checking = false;
+            RenderUpdates(message);
+            updateTimer.Interval = success ? TimeSpan.FromHours(12) : TimeSpan.FromHours(1);
+            updateTimer.Start();
+        }
+        if (manual && message != null)
+        {
+            if (win.IsVisible) UpdateMessage(message);
+            else if (tray != null) tray.ShowBalloonTip(4000, "Luma", message, Forms.ToolTipIcon.Info);
+        }
+    }
+
+    async void InstallUpdate()
+    {
+        if (busy || pending.Count != 0 || trial != 0)
+        {
+            win.Show();
+            win.Activate();
+            UpdateMessage("Сначала завершите изменение настроек монитора.");
+            return;
+        }
+        installing = true;
+        updateTimer.Stop();
+        ClosePicker();
+        RenderUpdates(null);
+        UpdateMessage(null);
+        Enable(false);
+        try
+        {
+            Version target = available;
+            byte[] data = await Releases.Download(target);
+            bool hidden = !win.IsVisible;
+            await Task.Run(() => UpdateInstaller.Install(data, target, hidden));
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            installing = false;
+            Enable(true);
+            RenderUpdates(null);
+            updateTimer.Start();
+            if (!win.IsVisible) win.Show();
+            UpdateMessage(ex is InvalidDataException ? ex.Message :
+                "Обновление не завершено. Проверьте подключение к GitHub и доступ к папке Luma.");
+        }
+    }
+}
