@@ -7,6 +7,66 @@ using System.Windows.Input;
 
 partial class Luma
 {
+    public Luma() { }
+
+    Luma(string folder)
+    {
+        configPath = Path.Combine(folder, "settings.xml");
+        startupFolder = folder;
+    }
+
+    public static bool CheckSettings(string folder)
+    {
+        var w = new Luma(folder);
+        w.Setup();
+        w.Apply(Panel.Brightness, 48);
+        w.Enable(true);
+        if (!w.ShouldAutoHide()) return false;
+        w.win.Topmost = true;
+        if (w.ShouldAutoHide()) return false;
+        w.win.Topmost = false;
+        w.ToggleSettings();
+        if (w.ShouldAutoHide()) return false;
+        w.levelEditors[0].Value = 15;
+        w.CloseSettings();
+        if (w.preferences.Levels[0] != 20) return false;
+        w.ToggleSettings();
+        w.brighter = w.dimmer;
+        w.SaveSettings();
+        if (!w.editing || File.Exists(w.configPath)) return false;
+        w.brighter = Hotkeys.Chord(6, 0x55);
+        w.Get<Slider>("Step").Value = 7;
+        w.Get<CheckBox>("AutoHide").IsChecked = false;
+        w.Get<CheckBox>("StartAtLogin").IsChecked = true;
+        w.levelEditors[0].Value = 12;
+        w.levelEditors[2].Value = 100;
+        w.SaveSettings();
+        if (w.editing || w.ShouldAutoHide() || w.pending.Count != 0 ||
+            !Shortcuts.StartupEnabled(folder, w.exePath)) return false;
+        Preferences saved = Preferences.Load(w.configPath);
+        if (saved.AutoHide || saved.Brighter != w.brighter || saved.Step != 7 ||
+            !saved.Levels.SequenceEqual(new[] { 12, 48, 100 })) return false;
+        w.HotkeyPressed(1);
+        w.HotkeyPressed(1);
+        if (w.brightnessDelta != 14) return false;
+        w.Get<Button>("Night").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        w.timer.Stop();
+        if (w.pending[Panel.Brightness] != 12 || w.brightnessDelta != 0) return false;
+        w.pending.Clear();
+        w.ToggleSettings();
+        w.Get<CheckBox>("StartAtLogin").IsChecked = false;
+        w.Get<CheckBox>("UseKeys").IsChecked = false;
+        w.SaveSettings();
+        w.HotkeyPressed(-1);
+        if (w.editing || w.brightnessDelta != 0 || Preferences.Load(w.configPath).KeysEnabled ||
+            Shortcuts.StartupEnabled(folder, w.exePath)) return false;
+        File.WriteAllText(w.configPath, "<broken");
+        if (Preferences.Load(w.configPath).Step != 5) return false;
+        File.Delete(w.configPath);
+        w.win.Close();
+        return true;
+    }
+
     static void Scroll(UIElement target, int delta)
     {
         target.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta)
@@ -50,9 +110,9 @@ partial class Luma
         using (var menu = new System.Windows.Forms.ContextMenuStrip())
         {
             widget.SetupUpdates(menu);
-            widget.available = new Version(1, 2, 0, 0);
+            widget.available = new Version(1, 2, 1, 0);
             widget.RenderUpdates(null);
-            if (widget.updateButton.Content.ToString() != "Обновить до 1.2.0" ||
+            if (widget.updateButton.Content.ToString() != "Обновить до 1.2.1" ||
                 menu.Items[0].Text != widget.updateButton.Content.ToString()) return false;
         }
         widget.Apply(Panel.Brightness, 48);
@@ -120,6 +180,9 @@ static class Checks
         Assert(Luma.CheckWidget(), "Widget state does not match monitor values");
 
         string root = Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
+        Assert(Luma.CheckSettings(root), "Settings and shortcut persistence");
+        Assert(Hotkeys.Valid(Hotkeys.Chord(3, 0x21)) && !Hotkeys.Valid(0x21) &&
+            !Hotkeys.Valid(Hotkeys.Chord(3, 0x7b)), "Invalid shortcut validation");
         string app = Path.Combine(root, "App");
         CheckUpdates(root);
         string programs = Directory.CreateDirectory(Path.Combine(root, "Programs")).FullName;
@@ -130,13 +193,13 @@ static class Checks
         Assert(File.ReadAllBytes(exe).SequenceEqual(File.ReadAllBytes(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Luma.exe"))), "Binary mismatch");
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
         dynamic shortcut = shell.CreateShortcut(link);
-        Assert(Setup.SamePath((string)shortcut.TargetPath, exe) && (string)shortcut.Arguments == "--tray", "Invalid startup shortcut");
+        Assert(Shortcuts.SamePath((string)shortcut.TargetPath, exe) && (string)shortcut.Arguments == "--tray", "Invalid startup shortcut");
         Setup.Install(app, programs, startup, false);
         Assert(!File.Exists(link) && File.Exists(Path.Combine(programs, "Luma.lnk")), "Invalid optional startup");
         File.Delete(exe);
         File.Delete(Path.Combine(programs, "Luma.lnk"));
         foreach (string dir in new[] { app, programs, startup, root })
             Directory.Delete(dir);
-        Console.WriteLine("OK: presets, language codes, XAML, install, startup, releases, SHA-256, swap, rollback");
+        Console.WriteLine("OK: preferences, hotkeys, auto-hide, presets, languages, XAML, install, startup, releases, SHA-256, swap, rollback");
     }
 }

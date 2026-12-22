@@ -119,7 +119,7 @@ partial class Luma
 
     void BeginRate(int hz)
     {
-        if (rates == null || hz == rates.Current || trial != 0 || busy || pending.Count > 0)
+        if (rates == null || hz == rates.Current || trial != 0 || busy || pending.Count > 0 || brightnessDelta != 0)
             return;
         try
         {

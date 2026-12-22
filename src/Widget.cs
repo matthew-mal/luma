@@ -22,6 +22,7 @@ partial class Luma
         Interval = TimeSpan.FromMilliseconds(95)
     };
     bool updating, busy, moved;
+    bool refreshWhenIdle;
     int color = -1;
     static Brush Paint(string hex)
     {
@@ -54,8 +55,10 @@ partial class Luma
         win.Show();
         Position();
         win.Activate();
-        if (!installing && !busy && pending.Count == 0)
-            Refresh();
+        if (installing || trial != 0) return;
+        if (busy || pending.Count != 0 || brightnessDelta != 0)
+            refreshWhenIdle = true;
+        else Refresh();
     }
 
     void Setup()
@@ -69,9 +72,12 @@ partial class Luma
         SetupDisplay();
         win.PreviewKeyDown += (s, e) =>
         {
+            if (editing && RecordKey(e)) return;
             if (e.Key != Key.Escape)
                 return;
-            if (trial != 0)
+            if (editing)
+                CloseSettings();
+            else if (trial != 0)
                 FinishRate(false);
             else if (picker != Picker.Closed)
                 ClosePicker();
@@ -103,9 +109,7 @@ partial class Luma
         };
         light.PreviewMouseWheel += AdjustBrightness;
         Get<Grid>("BrightnessRow").PreviewMouseWheel += AdjustBrightness;
-        On("Night", () => light.Value = 20);
-        On("Usual", () => light.Value = 48);
-        On("Day", () => light.Value = 80);
+        SetupSettings();
         Option(4, "Тёплый");
         Option(5, "Норма");
         Option(8, "Холодный");
@@ -129,16 +133,10 @@ partial class Luma
     {
         int value = (int)light.Value;
         Get<TextBlock>("LightValue").Text = value + "%";
-        int[] levels =
-        {
-            20,
-            48,
-            80
-        };
         int i = 0;
         foreach (Button b in Get<System.Windows.Controls.Primitives.UniformGrid>("Presets").Children)
         {
-            bool selected = value == levels[i++];
+            bool selected = value == preferences.Levels[i++];
             b.Background = Paint(selected ? "#50402C" : "#2B303B");
             b.Foreground = Paint(selected ? "#FFD58B" : "#E1E5EF");
         }
@@ -240,6 +238,7 @@ partial class Luma
         if (busy || pending.Count > 0 || trial != 0)
             return;
         ClosePicker();
+        refreshWhenIdle = false;
         busy = true;
         Enable(false);
         Status("Чтение настроек…");
@@ -260,6 +259,7 @@ partial class Luma
             Get<Button>("Refresh").IsEnabled = true;
             Status("Нет связи", e.Message);
         }
+        refreshWhenIdle = false;
     }
 
     Dictionary<byte, int> Snapshot()
@@ -287,6 +287,7 @@ partial class Luma
     // Coalesce slider movement while one DDC/CI command is in flight.
     void Queue(byte id, int v)
     {
+        if (id == Panel.Brightness) brightnessDelta = 0;
         pending[id] = v;
         Get<Button>("Hz").IsEnabled = false;
         if (!timer.IsEnabled)
@@ -295,13 +296,19 @@ partial class Luma
 
     async void Flush()
     {
-        if (busy || pending.Count == 0)
-            return;
+        if (busy) { if (brightnessDelta != 0) timer.Start(); return; }
+        if (pending.Count == 0 && brightnessDelta == 0) return;
         busy = true;
         Status("Применение…");
         string error = null;
-        while (pending.Count > 0)
+        while (pending.Count > 0 || brightnessDelta != 0)
         {
+            if (pending.Count == 0)
+            {
+                try { await ResolveBrightness(); }
+                catch (Exception e) { error = e.Message; }
+                continue;
+            }
             var p = pending.First();
             pending.Remove(p.Key);
             try
@@ -338,6 +345,9 @@ partial class Luma
 
         busy = false;
         ShowRates();
+        if (error != null && !win.IsVisible && tray != null)
+            tray.ShowBalloonTip(3000, "Luma", error, System.Windows.Forms.ToolTipIcon.Warning);
         Status(error == null ? Connected() : "Проверьте монитор", error);
+        if (refreshWhenIdle && win.IsVisible) Refresh();
     }
 }

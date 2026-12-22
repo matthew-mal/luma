@@ -1,5 +1,31 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Luma · MSI MAG 245F X24" Width="372" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" AllowsTransparency="True" Background="Transparent" Foreground="#F6F7FC" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
   <Window.Resources>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#F6F7FC"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center"/>
+              <Border Name="Rail" Width="38" Height="22" CornerRadius="11" HorizontalAlignment="Right" Background="#464E60">
+                <Ellipse Name="Knob" Fill="#E1E5EF" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Rail" Property="Background" Value="#AFC4FF"/>
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="Knob" Property="Fill" Value="#142449"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Rail" Property="BorderBrush" Value="White"/><Setter TargetName="Rail" Property="BorderThickness" Value="1"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="Button">
       <Setter Property="Background" Value="#2B303B" />
       <Setter Property="Foreground" Value="#E1E5EF" />
@@ -89,11 +115,50 @@
           <TextBlock Text="MSI MAG 245F X24" FontWeight="SemiBold" FontSize="15" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Name="Settings" Style="{StaticResource Icon}" Content="&#xE713;" ToolTip="Настройки Luma" />
           <Button Name="Refresh" Style="{StaticResource Icon}" Content="&#xE72C;" ToolTip="Считать настройки монитора" />
           <Button Name="Pin" Style="{StaticResource Icon}" Content="&#xE718;" ToolTip="Поверх окон" />
           <Button Name="HideBtn" Style="{StaticResource Icon}" Content="&#xE711;" ToolTip="Скрыть в трей (Esc)" />
         </StackPanel>
       </Grid>
+      <ScrollViewer Name="PreferencesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+       <StackPanel>
+        <TextBlock Text="Настройки Luma" FontWeight="SemiBold" FontSize="20" Margin="0,16,0,9"/>
+        <CheckBox Name="StartAtLogin" Content="Запускать в трее вместе с Windows"/>
+        <CheckBox Name="AutoHide" Content="Скрывать при клике вне панели"/>
+        <TextBlock Text="Закреплённая панель остаётся на экране." Foreground="#AFB9CC" FontSize="12"/>
+        <Border Background="#343A47" Height="1" Margin="0,14,0,7"/>
+        <CheckBox Name="UseKeys" Content="Горячие клавиши" FontSize="16" FontWeight="SemiBold"/>
+        <StackPanel Name="KeyOptions">
+          <UniformGrid Rows="1" Margin="-3,4,-3,0">
+            <StackPanel>
+              <TextBlock Text="Темнее" Foreground="#BBC6DA" Margin="5,0,0,5" FontSize="13"/>
+              <Button Name="Dimmer" FontSize="13" ToolTip="Нажмите, затем введите сочетание"/>
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="Ярче" Foreground="#BBC6DA" Margin="5,0,0,5" FontSize="13"/>
+              <Button Name="Brighter" FontSize="13" ToolTip="Нажмите, затем введите сочетание"/>
+            </StackPanel>
+          </UniformGrid>
+          <Grid Margin="0,10,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="75"/><ColumnDefinition Width="*"/><ColumnDefinition Width="51"/></Grid.ColumnDefinitions>
+            <TextBlock Text="Шаг" VerticalAlignment="Center"/>
+            <Slider Grid.Column="1" Name="Step" Minimum="1" Maximum="20" AutomationProperties.Name="Шаг яркости"/>
+            <TextBlock Grid.Column="2" Text="{Binding ElementName=Step, Path=Value, StringFormat={}{0:0}%}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+          </Grid>
+        </StackPanel>
+        <Border Background="#343A47" Height="1" Margin="0,13,0,12"/>
+        <TextBlock Text="Пресеты яркости" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,6"/>
+        <StackPanel Name="Levels"/>
+        <TextBlock Name="SettingsNotice" FontSize="13" TextWrapping="Wrap" Foreground="#FFD18A" Margin="0,8,0,0" Visibility="Collapsed"/>
+        <UniformGrid Rows="1" Margin="-3,15,-3,2">
+          <Button Name="Defaults" Content="Сбросить" ToolTip="Вернуть исходные пресеты и настройки, кроме автозапуска"/>
+          <Button Name="CancelSettings" Content="Отмена"/>
+          <Button Name="SaveSettings" Content="Сохранить" FontWeight="SemiBold" Background="#AFC4FF" Foreground="#142449"/>
+        </UniformGrid>
+       </StackPanel>
+      </ScrollViewer>
+      <StackPanel Name="MainPage">
       <StackPanel Name="Controls">
         <Grid Name="BrightnessRow" Margin="0,12,0,0" Background="Transparent"
               ToolTip="Прокрутите колёсико, чтобы изменить яркость на 2 процентных пункта">
@@ -146,6 +211,7 @@
       </Grid>
       <TextBlock Name="UpdateError" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="#FFD18A" FontSize="13" />
       <TextBlock Name="Error" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="#FFD18A" FontSize="13" />
+      </StackPanel>
     </StackPanel>
   </Border>
 </Window>

@@ -93,7 +93,12 @@ partial class Luma
 
     async void InstallUpdate()
     {
-        if (busy || pending.Count != 0 || trial != 0)
+        if (editing)
+        {
+            Notice("Сохраните или отмените настройки перед обновлением.");
+            return;
+        }
+        if (busy || pending.Count != 0 || brightnessDelta != 0 || trial != 0)
         {
             win.Show();
             win.Activate();
@@ -111,12 +116,14 @@ partial class Luma
             Version target = available;
             byte[] data = await Releases.Download(target);
             bool hidden = !win.IsVisible;
+            if (keys != null) keys.Clear();
             await Task.Run(() => UpdateInstaller.Install(data, target, hidden));
             Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
             installing = false;
+            if (keys != null) RegisterKeys();
             Enable(true);
             RenderUpdates(null);
             updateTimer.Start();

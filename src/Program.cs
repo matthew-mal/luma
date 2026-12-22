@@ -8,7 +8,7 @@ using Drawing = System.Drawing;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Luma")]
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyProduct("Luma")]
 partial class Luma
 {
@@ -45,16 +45,18 @@ partial class Luma
             {
                 if (e.Button == Forms.MouseButtons.Left)
                 {
-                    if (widget.win.IsVisible)
-                        widget.win.Hide();
-                    else
-                        widget.Reopen();
+                    widget.ToggleTray();
                 }
             };
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Открыть Luma", null, delegate
             {
                 widget.Reopen();
+            });
+            menu.Items.Add("Настройки", null, delegate
+            {
+                widget.Reopen();
+                if (!widget.editing) widget.ToggleSettings();
             });
             widget.SetupUpdates(menu);
             menu.Items.Add("Выход", null, delegate
@@ -65,6 +67,7 @@ partial class Luma
             app.Exit += delegate
             {
                 widget.CancelOnExit();
+                if (widget.keys != null) widget.keys.Dispose();
                 widget.tray.Visible = false;
                 widget.tray.Dispose();
                 menu.Dispose();
@@ -72,6 +75,7 @@ partial class Luma
             ThreadPool.RegisterWaitForSingleObject(wake, (o, t) => app.Dispatcher.BeginInvoke(new Action(widget.Reopen)), null, -1, false);
             app.Startup += delegate
             {
+                widget.InitializeSettings();
                 if (!silent)
                     widget.Reopen();
                 if (ready != null)
