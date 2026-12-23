@@ -13,6 +13,8 @@ partial class Luma
     {
         On("PanelTab", () => OpenTab("Panel"));
         On("PreviewIndicator", () => ShowIndicator((int)light.Value, indicatorPosition, true));
+        Section(Preferences.Activity, "Активный профиль и ночь");
+        Section(Preferences.Brightness, "Яркость");
         Section(Preferences.Presets, "Пресеты яркости");
         Section(Preferences.ProfileBar, "Сохранённые профили");
         Section(Preferences.Clock, "Состояние расписания и пауза");
@@ -26,7 +28,7 @@ partial class Luma
     {
         var box = new CheckBox { Content = title };
         sections.Add(flag, box);
-        Get<StackPanel>("Sections").Children.Add(box);
+        box.Click += delegate { PreviewLook(); };
     }
 
     void ShowPanelOptions(Preferences options)
@@ -73,6 +75,7 @@ partial class Luma
         ShowSection("ExtraDivider", preferences.Visible(Preferences.Frequency) || preferences.Visible(Preferences.Language));
         Get<Grid>("BrightnessRow").ToolTip = "Шаг колёсика — " + preferences.WheelStep + "%";
         ShowScheduleState(DateTime.Now);
+        LayoutPanel(preferences.Look, preferences.Hidden);
     }
 
     void ShowSection(string name, bool show)

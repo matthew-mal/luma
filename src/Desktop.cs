@@ -21,7 +21,8 @@ partial class Luma
         desktopTimer.Tick += delegate { DesktopTick(DateTime.Now); };
         desktopTimer.Start();
         wheel = new TrayWheel(tray, () => preferences.Wheel && !editing && !installing && trial == 0,
-            steps => ChangeBy(steps * preferences.WheelStep));
+            TrayScroll);
+        if (!win.IsVisible) Refresh();
     }
 
     void StopDesktop()
@@ -34,6 +35,12 @@ partial class Luma
 
     IntPtr DesktopEvent(IntPtr hwnd, int message, IntPtr param, IntPtr data, ref bool handled)
     {
+        if (message == 0x1a || message == 0x31a)
+        {
+            iconKey = null;
+            nextThemeCheck = DateTime.MinValue;
+            win.Dispatcher.BeginInvoke(new Action(delegate { WatchSystemTheme(); UpdateIcon(); ApplyGlass(); }));
+        }
         // Resume, display mode change or a change to the device tree. Wait for the driver.
         if (message == 0x218 && (param.ToInt32() == 18 || param.ToInt32() == 7) ||
             message == 0x7e || message == 0x219 && param.ToInt32() == 7)
@@ -65,6 +72,7 @@ partial class Luma
 
     void DesktopTick(DateTime now)
     {
+        WatchSystemTheme();
         CheckRules(now);
         if (editing && activeTab == "Schedule") MarkTime();
         if (now < reconnectAt || installing || trial != 0 || busy || brightnessDelta != 0 ||
@@ -122,6 +130,15 @@ sealed class TrayWheel : IDisposable
             Point pt;
             if (!enabled() || !GetCursorPos(out pt) || !OverIcon(pt)) Stop();
         };
+    }
+
+    public bool TryCenter(out System.Drawing.Point center)
+    {
+        Bounds r;
+        center = new System.Drawing.Point();
+        if (identity.window == IntPtr.Zero || Shell_NotifyIconGetRect(ref identity, out r) != 0) return false;
+        center = new System.Drawing.Point((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        return true;
     }
 
     bool OverIcon(Point pt)

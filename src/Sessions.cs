@@ -292,6 +292,7 @@ partial class Luma
         button.Content = nightOn ? "☾  Вернуть" : "☾  Ночной";
         button.Background = Paint(nightOn ? "#AFC4FF" : "#2B303B");
         button.Foreground = Paint(nightOn ? "#142449" : "#E1E5EF");
+        UpdateIcon();
     }
 
     void ClearManual()

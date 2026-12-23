@@ -86,7 +86,7 @@ partial class Luma
         if (!readingProfile && draft != null) draft.Brightness = slider.IsEnabled ? (int)slider.Value : -1;
     }
 
-    static Button Tile(string title, bool selected, Action action)
+    Button Tile(string title, bool selected, Action action)
     {
         var label = new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis };
         var b = new Button { Content = label, FontSize = 13, Height = 31, Margin = new Thickness(3),

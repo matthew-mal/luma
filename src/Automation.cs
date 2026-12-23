@@ -60,7 +60,7 @@ partial class Luma
         var plan = preferences.Plan;
         RenderMode();
         var panel = Get<Grid>("ScheduleStatus");
-        panel.Visibility = activeRule != null || plan.Enabled && preferences.Visible(Preferences.Clock) ?
+        panel.Visibility = CurrentLook.Mode == 0 && (activeRule != null || plan.Enabled && (CurrentHidden & Preferences.Clock) == 0) ?
             Visibility.Visible : Visibility.Collapsed;
         if (!plan.Enabled && activeRule == null) return;
         bool paused = pausedUntil > now, failed = retryAt > now;

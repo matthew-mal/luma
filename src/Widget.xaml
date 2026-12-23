@@ -1,7 +1,33 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Luma · MSI MAG 245F X24" Width="372" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" AllowsTransparency="True" Background="Transparent" Foreground="#F6F7FC" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Luma · MSI MAG 245F X24" Width="372" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" AllowsTransparency="True" Background="Transparent" Foreground="{DynamicResource CF6F7FC}" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
   <Window.Resources>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+              <Track.DecreaseRepeatButton>
+                <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+              </Track.DecreaseRepeatButton>
+              <Track.Thumb>
+                <Thumb Cursor="Hand">
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Border Background="{DynamicResource C464E60}" CornerRadius="3" Margin="2,1"/>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+              <Track.IncreaseRepeatButton>
+                <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+              </Track.IncreaseRepeatButton>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#F6F7FC"/>
+      <Setter Property="Foreground" Value="{DynamicResource CF6F7FC}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Height" Value="34"/>
       <Setter Property="Template">
@@ -9,15 +35,15 @@
           <ControlTemplate TargetType="CheckBox">
             <Grid Background="Transparent">
               <ContentPresenter VerticalAlignment="Center"/>
-              <Border Name="Rail" Width="38" Height="22" CornerRadius="11" HorizontalAlignment="Right" Background="#464E60">
-                <Ellipse Name="Knob" Fill="#E1E5EF" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left"/>
+              <Border Name="Rail" Width="38" Height="22" CornerRadius="11" HorizontalAlignment="Right" Background="{DynamicResource C464E60}">
+                <Ellipse Name="Knob" Fill="{DynamicResource CE1E5EF}" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left"/>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Rail" Property="Background" Value="#AFC4FF"/>
+                <Setter TargetName="Rail" Property="Background" Value="{DynamicResource CAFC4FF}"/>
                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
-                <Setter TargetName="Knob" Property="Fill" Value="#142449"/>
+                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource C142449}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Rail" Property="BorderBrush" Value="White"/><Setter TargetName="Rail" Property="BorderThickness" Value="1"/></Trigger>
@@ -27,8 +53,8 @@
       </Setter>
     </Style>
     <Style TargetType="Button">
-      <Setter Property="Background" Value="#2B303B" />
-      <Setter Property="Foreground" Value="#E1E5EF" />
+      <Setter Property="Background" Value="{DynamicResource C2B303B}" />
+      <Setter Property="Foreground" Value="{DynamicResource CE1E5EF}" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Height" Value="34" />
       <Setter Property="Margin" Value="3,0" />
@@ -71,7 +97,7 @@
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="IsSnapToTickEnabled" Value="True" />
       <Setter Property="TickFrequency" Value="1" />
-      <Setter Property="Foreground" Value="#A7BBFE" />
+      <Setter Property="Foreground" Value="{DynamicResource CA7BBFE}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
@@ -90,7 +116,7 @@
                   </Thumb>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Style="{StaticResource Bar}" Background="#414856" Command="Slider.IncreaseLarge" />
+                  <RepeatButton Style="{StaticResource Bar}" Background="{DynamicResource C414856}" Command="Slider.IncreaseLarge" />
                 </Track.IncreaseRepeatButton>
               </Track>
             </Grid>
@@ -104,14 +130,14 @@
       <Setter Property="Margin" Value="1,0" />
       <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
       <Setter Property="FontSize" Value="14" />
-      <Setter Property="Background" Value="#252A34" />
+      <Setter Property="Background" Value="{DynamicResource C252A34}" />
     </Style>
   </Window.Resources>
-  <Border CornerRadius="18" Background="#191D26" BorderBrush="#404655" BorderThickness="1" Padding="19,15,19,14">
+  <Border Name="Surface" Width="372" CornerRadius="18" Background="{DynamicResource C191D26}" BorderBrush="{DynamicResource C404655}" BorderThickness="1" Padding="19,15,19,14">
     <StackPanel>
       <Grid Name="Header" Background="Transparent">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" Foreground="#ADC0FF" FontSize="18" VerticalAlignment="Center" Margin="0,1,9,0" />
+          <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource CADC0FF}" FontSize="18" VerticalAlignment="Center" Margin="0,1,9,0" />
           <TextBlock Text="MSI MAG 245F X24" FontWeight="SemiBold" FontSize="15" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -121,195 +147,35 @@
           <Button Name="HideBtn" Style="{StaticResource Icon}" Content="&#xE711;" ToolTip="Скрыть в трей (Esc)" />
         </StackPanel>
       </Grid>
-      <ScrollViewer Name="PreferencesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-       <StackPanel>
-        <TextBlock Text="Настройки Luma" FontWeight="SemiBold" FontSize="20" Margin="0,16,0,9"/>
-        <Grid Margin="-3,2,-3,9">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.08*"/><ColumnDefinition Width="1.18*"/>
-            <ColumnDefinition Width="1.04*"/><ColumnDefinition Width=".86*"/>
-          </Grid.ColumnDefinitions>
-          <Button Name="GeneralTab" Content="Основные" FontSize="13"/>
-          <Button Name="ScheduleTab" Grid.Column="1" Content="Расписание" FontSize="13"/>
-          <Button Name="ProfileTab" Grid.Column="2" Content="Профили" FontSize="13"/>
-          <Button Name="PanelTab" Grid.Column="3" Content="Панель" FontSize="13"/>
-        </Grid>
-        <UniformGrid Rows="1" Margin="-3,-3,-3,8">
-          <Button Name="RuleTab" Content="Автоматизация" FontSize="13"/>
-          <Button Name="FilesTab" Content="Копии и импорт" FontSize="13"/>
-        </UniformGrid>
-        <StackPanel Name="FilesOptions" Visibility="Collapsed">
-          <TextBlock Text="Перенос настроек" FontSize="16" FontWeight="SemiBold" Margin="0,8"/>
-          <TextBlock Text="В XML сохраняются настройки панели, сочетания клавиш, профили, правила и расписание. Автозагрузка и разрешённые частоты останутся на этом компьютере." FontSize="13" Foreground="#C3CEE1" TextWrapping="Wrap"/>
-          <Button Name="Export" Content="Экспорт сохранённых настроек" Margin="0,12,0,6"/>
-          <Button Name="Import" Content="Импорт из XML" Margin="0,0,0,12" Foreground="#BBD1FF"/>
-          <Border Height="1" Background="#343A47" Margin="0,6,0,8"/>
-          <TextBlock Text="Резервные копии" FontSize="16" FontWeight="SemiBold" Margin="0,5"/>
-          <TextBlock Text="Luma создаёт копию перед обновлением и перед заменой настроек. Выберите копию, проверьте параметры и нажмите «Сохранить»." TextWrapping="Wrap" FontSize="13" Foreground="#C3CEE1"/>
-          <Button Name="RestoreUpdate" Content="До обновления" Margin="0,12,0,6"/>
-          <Button Name="RestorePrevious" Content="До последнего сохранения" Margin="0,0,0,8"/>
-          <TextBlock Text="Импорт заменит несохранённые правки. «Отмена» вернёт действующие настройки." TextWrapping="Wrap" FontSize="12" Foreground="#FFCB6D"/>
-        </StackPanel>
-        <StackPanel Name="RuleOptions" Visibility="Collapsed">
-          <CheckBox Name="AutoProfiles" Content="Профили приложений" FontSize="16" FontWeight="SemiBold"/>
-          <Grid Margin="0,5,0,6">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-            <TextBlock Text="Задержка" VerticalAlignment="Center"/>
-            <Slider Name="RuleDelay" Grid.Column="1" Minimum="1" Maximum="15" AutomationProperties.Name="Задержка переключения"/>
-            <TextBlock Grid.Column="2" Text="{Binding ElementName=RuleDelay, Path=Value, StringFormat={}{0:0} с}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-          </Grid>
-          <TextBlock Text="Укажите имя .exe и выберите профиль. Когда условие перестанет выполняться, Luma вернёт прежние настройки." FontSize="12" Foreground="#BBC6DA" TextWrapping="Wrap"/>
-          <StackPanel Name="RuleRows"/>
-          <Button Name="NewRule" Content="+ Добавить приложение" Foreground="#BDD0FF" Margin="0,10,0,6"/>
-          <TextBlock Name="RuleHint" TextWrapping="Wrap" FontSize="12" Foreground="#BBC6DA"/>
-          <Border Background="#343A47" Height="1" Margin="0,15,0,12"/>
-          <TextBlock Text="Ночной режим" FontWeight="SemiBold" FontSize="16"/>
-          <UniformGrid Name="NightChoices" Columns="2" Margin="-3,6"/>
-          <Grid Name="NightControls" Margin="0,4,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-            <TextBlock Text="Яркость" VerticalAlignment="Center"/>
-            <Slider Name="NightLevel" Grid.Column="1" Maximum="100" Foreground="#FFCB6D" AutomationProperties.Name="Ночная яркость"/>
-            <TextBlock Grid.Column="2" Text="{Binding ElementName=NightLevel, Path=Value, StringFormat={}{0:0}%}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-          </Grid>
-          <Border Background="#343A47" Height="1" Margin="0,15,0,8"/>
-          <CheckBox Name="NotifyProfiles" Content="Уведомлять о смене профиля"/>
-          <CheckBox Name="NotifyReturn" Content="Уведомлять о возврате настроек"/>
-        </StackPanel>
-        <StackPanel Name="GeneralOptions">
-        <CheckBox Name="StartAtLogin" Content="Запускать в трее вместе с Windows"/>
-        <CheckBox Name="AutoHide" Content="Скрывать при клике вне панели"/>
-        <TextBlock Text="Закреплённая панель остаётся на экране." Foreground="#AFB9CC" FontSize="12"/>
-        <Border Background="#343A47" Height="1" Margin="0,14,0,7"/>
-        <CheckBox Name="UseKeys" Content="Горячие клавиши" FontSize="16" FontWeight="SemiBold"/>
-        <StackPanel Name="KeyOptions">
-          <UniformGrid Rows="1" Margin="-3,4,-3,0">
-            <StackPanel>
-              <TextBlock Text="Темнее" Foreground="#BBC6DA" Margin="5,0,0,5" FontSize="13"/>
-              <Button Name="Dimmer" FontSize="13" ToolTip="Нажмите, затем введите сочетание"/>
-            </StackPanel>
-            <StackPanel>
-              <TextBlock Text="Ярче" Foreground="#BBC6DA" Margin="5,0,0,5" FontSize="13"/>
-              <Button Name="Brighter" FontSize="13" ToolTip="Нажмите, затем введите сочетание"/>
-            </StackPanel>
-          </UniformGrid>
-          <Grid Margin="0,10,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="75"/><ColumnDefinition Width="*"/><ColumnDefinition Width="51"/></Grid.ColumnDefinitions>
-            <TextBlock Text="Шаг" VerticalAlignment="Center"/>
-            <Slider Grid.Column="1" Name="Step" Minimum="1" Maximum="20" AutomationProperties.Name="Шаг яркости"/>
-            <TextBlock Grid.Column="2" Text="{Binding ElementName=Step, Path=Value, StringFormat={}{0:0}%}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-          </Grid>
-        </StackPanel>
-        <Border Background="#343A47" Height="1" Margin="0,13,0,12"/>
-        <TextBlock Text="Пресеты яркости" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,6"/>
-        <StackPanel Name="Levels"/>
-        </StackPanel>
-        <StackPanel Name="PanelOptions" Visibility="Collapsed">
-          <CheckBox Name="Wheel" Content="Колёсико над значком в трее"/>
-          <Grid Margin="0,6,0,9">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-            <TextBlock Text="Шаг колёсика" VerticalAlignment="Center"/>
-            <Slider Name="WheelStep" Grid.Column="1" Minimum="1" Maximum="10" AutomationProperties.Name="Шаг колёсика"/>
-            <TextBlock Grid.Column="2" Text="{Binding ElementName=WheelStep, Path=Value, StringFormat={}{0:0}%}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-          </Grid>
-          <CheckBox Name="Indicator" Content="Всплывающий индикатор яркости"/>
-          <UniformGrid Name="Positions" Rows="1" Margin="-3,3"/>
-          <Button Name="PreviewIndicator" Content="Показать пример" Foreground="#BDD0FF" Margin="0,6"/>
-          <Border Height="1" Background="#343A47" Margin="0,11,0,12"/>
-          <TextBlock Text="На главной панели" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,5"/>
-          <StackPanel Name="Sections"/>
-        </StackPanel>
-        <StackPanel Name="ProfileOptions" Visibility="Collapsed">
-          <UniformGrid Name="ProfileChoices" Columns="2" Margin="-3,0"/>
-          <Button Name="AddProfile" Content="+ Создать из текущих настроек" Margin="0,6" Foreground="#BDD0FF"/>
-          <TextBlock Text="Профиль меняет выбранные параметры одним нажатием. «Пропуск» оставляет значение как есть." FontSize="12" TextWrapping="Wrap" Foreground="#B6BFCE" Margin="0,3,0,6"/>
-          <StackPanel Name="ProfileEditor">
-            <TextBox Name="ProfileName" MaxLength="20" Height="33" Background="#2B303B" BorderBrush="#465269" Foreground="White" CaretBrush="White" Padding="8,0" VerticalContentAlignment="Center" Margin="0,6" AutomationProperties.Name="Название профиля"/>
-            <CheckBox Name="IncludeLight" Content="Яркость"/>
-            <Grid>
-              <Slider Name="ProfileLevel" Maximum="100" Foreground="#FFCB6D" Margin="0,0,52,0" AutomationProperties.Name="Яркость профиля"/>
-              <TextBlock Text="{Binding ElementName=ProfileLevel, Path=Value, StringFormat={}{0:0}%}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#FFCB6D"/>
-            </Grid>
-            <TextBlock Text="Цветовая температура" Margin="0,8,0,3"/>
-            <UniformGrid Name="ProfileColors" Columns="3" Margin="-3,0"/>
-            <TextBlock Text="Частота обновления" Margin="0,8,0,3"/>
-            <UniformGrid Name="ProfileRates" Columns="3" Margin="-3,0"/>
-            <Grid Margin="-3,9">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="95"/></Grid.ColumnDefinitions>
-              <Button Name="ProfileKey" FontSize="13"/>
-              <Button Name="ClearProfileKey" Grid.Column="1" Content="Очистить" FontSize="13"/>
-            </Grid>
-            <UniformGrid Rows="1" Margin="-3,0">
-              <Button Name="ReadProfile" Content="Взять текущие" FontSize="13" ToolTip="Скопировать значения с главной панели"/>
-              <Button Name="RemoveProfile" Content="Удалить профиль" FontSize="13" Foreground="#FFB5A5"/>
-            </UniformGrid>
-          </StackPanel>
-        </StackPanel>
-        <StackPanel Name="ScheduleOptions" Visibility="Collapsed">
-          <CheckBox Name="UseSchedule" Content="Автояркость по времени" FontSize="16" FontWeight="SemiBold"/>
-          <Button Name="WeekToggle" Margin="0,5,0,0" FontSize="13" Foreground="#BDD0FF"/>
-          <StackPanel Name="WeekControls">
-            <UniformGrid Name="DayChoices" Rows="1" Margin="-3,5"/>
-            <TextBlock Text="Копировать выбранный день" FontSize="12" Foreground="#BBC6DA" Margin="0,0,0,3"/>
-            <UniformGrid Rows="1" Margin="-3,0">
-              <Button Name="CopyWeekdays" Content="На будни" FontSize="12" Height="28"/>
-              <Button Name="CopyWeekend" Content="На выходные" FontSize="12" Height="28"/>
-              <Button Name="CopyTomorrow" Content="На след. день" FontSize="12" Height="28"/>
-            </UniformGrid>
-          </StackPanel>
-          <Border Background="#222833" CornerRadius="10" Margin="0,7,0,9" Padding="12,10,12,7">
-            <StackPanel>
-              <Viewbox Stretch="Fill" Height="65">
-                <Canvas Name="Curve" Width="308" Height="65" ClipToBounds="True"/>
-              </Viewbox>
-              <Grid TextBlock.FontSize="11" TextBlock.Foreground="#B9C2D3" Margin="0,4,0,0">
-                <TextBlock Text="00"/>
-                <TextBlock Text="06" Margin="67,0,0,0"/>
-                <TextBlock Text="12" HorizontalAlignment="Center"/>
-                <TextBlock Text="18" HorizontalAlignment="Right" Margin="0,0,67,0"/>
-                <TextBlock Text="24" HorizontalAlignment="Right"/>
-              </Grid>
-            </StackPanel>
-          </Border>
-          <TextBlock Name="ClockLabel" FontSize="12" Foreground="#B7CBFF" Margin="0,0,0,6"/>
-          <Grid Margin="0,0,0,7">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="79"/><ColumnDefinition Width="*"/><ColumnDefinition Width="62"/></Grid.ColumnDefinitions>
-            <TextBlock Text="Переход" VerticalAlignment="Center"/>
-            <Slider Name="FadeMinutes" Grid.Column="1" Minimum="0" Maximum="60" AutomationProperties.Name="Длительность перехода в минутах"/>
-            <TextBlock Name="FadeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#BDD0FF"/>
-          </Grid>
-          <TextBlock Text="Время начала · яркость · цвет. Нажмите на режим цвета, чтобы сменить его. «Пропуск» оставляет текущий цвет." TextWrapping="Wrap" FontSize="12" Foreground="#B6BFCE" Margin="0,0,0,8"/>
-          <StackPanel Name="ScheduleRows"/>
-          <Button Name="AddPoint" Content="+ Добавить время" Margin="0,6,0,0" Foreground="#BDD0FF"/>
-          <TextBlock Name="PlanHint" FontSize="12" Foreground="#B6BFCE" TextWrapping="Wrap" Margin="0,8,0,0"/>
-        </StackPanel>
-        <TextBlock Name="SettingsNotice" FontSize="13" TextWrapping="Wrap" Foreground="#FFD18A" Margin="0,8,0,0" Visibility="Collapsed"/>
-        <UniformGrid Rows="1" Margin="-3,15,-3,2">
-          <Button Name="Defaults" Content="Сбросить" ToolTip="Сбросить текущую вкладку, не меняя автозапуск"/>
-          <Button Name="CancelSettings" Content="Отмена"/>
-          <Button Name="SaveSettings" Content="Сохранить" FontWeight="SemiBold" Background="#AFC4FF" Foreground="#142449"/>
-        </UniformGrid>
-       </StackPanel>
-      </ScrollViewer>
       <ScrollViewer Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Name="MainPage">
       <StackPanel Name="Controls">
-        <Grid Margin="0,12,0,-6">
+        <Grid Name="Mini" Visibility="Collapsed" Background="Transparent">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition/><ColumnDefinition Width="59"/></Grid.ColumnDefinitions>
+          <TextBlock Name="MiniGrip" FontFamily="Segoe MDL2 Assets" Text="&#xE706;" Cursor="SizeAll" FontSize="22" Foreground="{DynamicResource CFFCB6D}" VerticalAlignment="Center" ToolTip="Перетащите панель. Двойной щелчок открывает настройки."/>
+          <Slider Name="MiniSlider" Grid.Column="1" Maximum="100" Foreground="{DynamicResource CFFCB6D}" AutomationProperties.Name="Яркость"/>
+          <TextBlock Name="MiniValue" Grid.Column="2" Text="—" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource CFFCB6D}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        </Grid>
+        <StackPanel Name="Blocks">
+        <Grid Name="ActivityBlock" Margin="0,12,0,-6">
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="103"/></Grid.ColumnDefinitions>
           <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
-            <TextBlock Name="ActiveProfile" FontWeight="SemiBold" Foreground="#BED1FF" TextTrimming="CharacterEllipsis" Text="Ручной режим"/>
-            <TextBlock Name="ActiveReason" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#BBC6DA"/>
+            <TextBlock Name="ActiveProfile" FontWeight="SemiBold" Foreground="{DynamicResource CBED1FF}" TextTrimming="CharacterEllipsis" Text="Ручной режим"/>
+            <TextBlock Name="ActiveReason" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CBBC6DA}"/>
           </StackPanel>
           <Button Name="NightMode" Grid.Column="1" Height="32" Margin="0" FontSize="13" ToolTip="Включить или выключить ночной режим"/>
         </Grid>
+        <StackPanel Name="LightBlock">
         <Grid Name="BrightnessRow" Margin="0,12,0,0" Background="Transparent"
               ToolTip="Прокрутите колёсико, чтобы изменить яркость на 2 процентных пункта">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Foreground="#FFCB6D" FontFamily="Segoe MDL2 Assets" Text="&#xE706;" FontSize="24" VerticalAlignment="Center" />
+            <TextBlock Foreground="{DynamicResource CFFCB6D}" FontFamily="Segoe MDL2 Assets" Text="&#xE706;" FontSize="24" VerticalAlignment="Center" />
             <TextBlock Text="Яркость" FontSize="18" Margin="10,0,0,0" />
           </StackPanel>
-          <TextBlock Name="LightValue" Text="—" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="#FFCB6D" />
+          <TextBlock Name="LightValue" Text="—" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{DynamicResource CFFCB6D}" />
         </Grid>
-        <Slider Name="Light" Maximum="100" Foreground="#FFCB6D" AutomationProperties.Name="Яркость" Margin="0,3,0,14" />
+        <Slider Name="Light" Maximum="100" Foreground="{DynamicResource CFFCB6D}" AutomationProperties.Name="Яркость" Margin="0,3,0,14" />
+        </StackPanel>
         <UniformGrid Name="Presets" Rows="1" Margin="-3,0">
           <Button Name="Night" Content="Ночь  20%" />
           <Button Name="Usual" Content="Обычно  48%" />
@@ -317,62 +183,67 @@
         </UniformGrid>
         <Grid Name="ScheduleStatus" Visibility="Collapsed" Margin="0,12,0,0">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE823;" Foreground="#AFC4FF" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBlock Name="ScheduleLabel" Foreground="#CFD9F0" FontSize="13"/>
+            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE823;" Foreground="{DynamicResource CAFC4FF}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Name="ScheduleLabel" Foreground="{DynamicResource CCFD9F0}" FontSize="13"/>
           </StackPanel>
-          <Button Name="ScheduleAction" HorizontalAlignment="Right" Margin="0" MinWidth="84" Height="28" FontSize="13" Foreground="#BDD0FF"/>
+          <Button Name="ScheduleAction" HorizontalAlignment="Right" Margin="0" MinWidth="84" Height="28" FontSize="13" Foreground="{DynamicResource CBDD0FF}"/>
         </Grid>
         <StackPanel Name="ProfileBar" Visibility="Collapsed">
           <Grid Margin="0,10,0,2">
             <TextBlock Text="Профили" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16"/>
-            <Button Name="EditProfiles" Content="Изменить" HorizontalAlignment="Right" Height="26" FontSize="12" Foreground="#BDD0FF" Margin="0" Width="83"/>
+            <Button Name="EditProfiles" Content="Изменить" HorizontalAlignment="Right" Height="26" FontSize="12" Foreground="{DynamicResource CBDD0FF}" Margin="0" Width="83"/>
           </Grid>
           <UniformGrid Name="ProfileButtons" Columns="2" Margin="-3,0"/>
         </StackPanel>
         <StackPanel Name="ColorBlock">
-        <Border Height="1" Background="#343A47" Margin="0,17,0,13" />
+        <Border Height="1" Background="{DynamicResource C343A47}" Margin="0,17,0,13" />
         <TextBlock Text="Цветовая температура" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
         <UniformGrid Name="Colors" Rows="1" Margin="-3,0" />
         </StackPanel>
-        <Border Name="ExtraDivider" Height="1" Background="#343A47" Margin="0,16,0,4" />
+        <Border Name="ExtraDivider" Height="1" Background="{DynamicResource C343A47}" Margin="0,16,0,4" />
         <Grid Name="RateBlock" Margin="0,8,0,0">
           <TextBlock Text="Частота обновления" VerticalAlignment="Center" />
-          <Button Name="Hz" Content="—" Width="146" HorizontalAlignment="Right" Margin="0" Foreground="#BDD0FF" />
+          <Button Name="Hz" Content="—" Width="146" HorizontalAlignment="Right" Margin="0" Foreground="{DynamicResource CBDD0FF}" />
         </Grid>
         <Grid Name="LanguageBlock" Margin="0,8,0,0">
           <TextBlock Text="Язык меню монитора" VerticalAlignment="Center" />
           <Button Name="Language" Content="—" Width="146" HorizontalAlignment="Right" Margin="0" ToolTip="Язык экранного меню MSI" />
         </Grid>
+        </StackPanel>
+        <UniformGrid Name="CompactButtons" Visibility="Collapsed" Rows="1" Margin="-3,10,-3,0">
+          <Button Name="ToneShort" Content="Цвет  ▾"/>
+          <Button Name="HzShort" Content="Частота  ▾"/>
+        </UniformGrid>
         <ScrollViewer Name="Picker" Visibility="Collapsed" MaxHeight="205" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-3,9,-3,0">
           <UniformGrid Name="Choices" Columns="2" />
         </ScrollViewer>
       </StackPanel>
       <StackPanel Name="Confirm" Visibility="Collapsed" Margin="0,18,0,0">
         <TextBlock Name="Question" FontSize="18" FontWeight="SemiBold" />
-        <TextBlock Name="Countdown" Foreground="#FFD58B" Margin="0,6,0,15" />
+        <TextBlock Name="Countdown" Foreground="{DynamicResource CFFD58B}" Margin="0,6,0,15" />
         <UniformGrid Rows="1" Margin="-3,0">
-          <Button Name="Keep" Content="Сохранить" Background="#AFC4FF" Foreground="#142449" />
+          <Button Name="Keep" Content="Сохранить" Background="{DynamicResource CAFC4FF}" Foreground="{DynamicResource C142449}" />
           <Button Name="Undo" Content="Вернуть" />
         </UniformGrid>
       </StackPanel>
-      <Grid Margin="0,11,0,0">
+      <Grid Name="Footer" Margin="0,11,0,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Ellipse Name="Dot" Fill="#FFCB6D" Width="7" Height="7" Margin="0,1,7,0" />
-          <TextBlock Name="State" Text="Подключение…" Foreground="#B6BFCE" FontSize="12" MaxWidth="164" TextTrimming="CharacterEllipsis" />
+          <Ellipse Name="Dot" Fill="{DynamicResource CFFCB6D}" Width="7" Height="7" Margin="0,1,7,0" />
+          <TextBlock Name="State" Text="Подключение…" Foreground="{DynamicResource CB6BFCE}" FontSize="12" MaxWidth="164" TextTrimming="CharacterEllipsis" />
         </StackPanel>
-        <Button Grid.Column="1" Name="Update" FontSize="12" Height="27" MinWidth="100" Margin="0" Foreground="#BDD0FF" />
+        <Button Grid.Column="1" Name="Update" FontSize="12" Height="27" MinWidth="100" Margin="0" Foreground="{DynamicResource CBDD0FF}" />
       </Grid>
-      <Expander Name="Changes" Visibility="Collapsed" Foreground="#BDD0FF" Margin="0,8,0,0" FontSize="13">
+      <Expander Name="Changes" Visibility="Collapsed" Foreground="{DynamicResource CBDD0FF}" Margin="0,8,0,0" FontSize="13">
         <ScrollViewer MaxHeight="175" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-          <TextBlock Name="ReleaseText" TextWrapping="Wrap" Foreground="#E1E5EF" Margin="2,6,6,3"/>
+          <TextBlock Name="ReleaseText" TextWrapping="Wrap" Foreground="{DynamicResource CE1E5EF}" Margin="2,6,6,3"/>
         </ScrollViewer>
       </Expander>
-      <TextBlock Name="UpdateError" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="#FFD18A" FontSize="13" />
-      <TextBlock Name="Error" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="#FFD18A" FontSize="13" />
+      <TextBlock Name="UpdateError" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="{DynamicResource CFFD18A}" FontSize="13" />
+      <TextBlock Name="Error" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="{DynamicResource CFFD18A}" FontSize="13" />
       </StackPanel>
       </ScrollViewer>
     </StackPanel>

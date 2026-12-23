@@ -6,6 +6,8 @@ using System.Xml.Linq;
 
 sealed class Preferences
 {
+    public Appearance Look = new Appearance();
+    public const int Activity = 64, Brightness = 128;
     public bool Automatic, NotifyProfiles = true, NotifyReturn = true;
     public int Delay = 3, NightLevel = 15;
     public Profile NightProfile;
@@ -50,6 +52,7 @@ sealed class Preferences
         var p = ReadXml(xml);
         var check = p.ToXml();
         // Compare with a normalized export so that malformed values cannot silently reset settings.
+        if (xml.Element("appearance") == null) check.Element("appearance").Remove();
         if (xml.Element("automation") == null) check.Element("automation").Remove();
         if (xml.Element("panel") == null) check.Element("panel").Remove();
         if (xml.Element("schedule") == null) check.Element("schedule").Remove();
@@ -61,6 +64,7 @@ sealed class Preferences
     static Preferences ReadXml(XElement xml)
     {
         var p = new Preferences();
+        p.Look = Appearance.Read(xml.Element("appearance"));
         p.Plan = Schedule.FromXml(xml.Element("schedule"));
         for (int i = 0; i < p.Levels.Length; i++)
         {
@@ -83,7 +87,7 @@ sealed class Preferences
             p.Wheel = (string)view.Attribute("wheel") != "false";
             p.Indicator = (string)view.Attribute("indicator") != "false";
             p.Position = Number(view, "position", 0, 2, 0);
-            p.Hidden = Number(view, "hidden", 0, 63, 0);
+            p.Hidden = Number(view, "hidden", 0, 255, 0);
             p.WheelStep = Number(view, "step", 1, 10, 2);
         }
         foreach (var item in xml.Elements("profile").Take(Profile.Limit))
@@ -136,6 +140,7 @@ sealed class Preferences
             new XAttribute("notify", NotifyProfiles), new XAttribute("return", NotifyReturn),
             new XAttribute("night", NightLevel), NightProfile == null ? null : new XAttribute("profile", NightProfile.Name),
             Rules.Select(r => r.ToXml())));
+        xml.Add(Look.ToXml());
         return xml;
     }
 

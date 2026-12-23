@@ -31,12 +31,14 @@ partial class Luma
 
     void LoadEditors(Preferences options)
     {
+        BeginLook(options);
         ShowGeneral(options);
         ShowPanelOptions(options);
         drafts = options.Profiles.ConvertAll(p => p.Copy());
         EditProfile(drafts.Count == 0 ? null : drafts[0]);
         LoadScheduleEditor(options.Plan);
         LoadRules(options);
+        EndLook();
     }
 
     void ShowBackups()
@@ -70,13 +72,13 @@ partial class Luma
         On("Import", delegate
         {
             var dialog = new OpenFileDialog { Filter = "Настройки Luma|*.xml" };
-            if (dialog.ShowDialog(win) == true) ImportFile(dialog.FileName);
+            if (dialog.ShowDialog(settings) == true) ImportFile(dialog.FileName);
         });
         On("Export", delegate
         {
             var dialog = new SaveFileDialog { FileName = "Luma-" + DateTime.Today.ToString("yyyy-MM-dd") + ".xml",
                 Filter = "Настройки Luma|*.xml", OverwritePrompt = true };
-            if (dialog.ShowDialog(win) != true) return;
+            if (dialog.ShowDialog(settings) != true) return;
             try
             {
                 preferences.Save(dialog.FileName);

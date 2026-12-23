@@ -10,7 +10,7 @@ if not exist "%fx%\csc.exe" (
 if not exist dist mkdir dist
 copy /y docs\CHANGELOG.txt dist\CHANGELOG.txt >nul
 if errorlevel 1 exit /b 1
-set "notes=/resource:docs\CHANGELOG.txt,CHANGELOG.txt"
+set "notes=/resource:docs\CHANGELOG.txt,CHANGELOG.txt /resource:src\Settings.xaml,Settings.xaml"
 set "opts=/nologo /codepage:65001 /optimize+ /warnaserror+ /r:System.Windows.Forms.dll /r:System.Net.Http.dll /r:System.Web.Extensions.dll /r:System.Xml.Linq.dll"
 "%fx%\csc.exe" %opts% %notes% /target:winexe /win32icon:src\Luma.ico /out:dist\Luma.exe ^
   /r:System.Drawing.dll /r:System.Xaml.dll /r:"%w%\WindowsBase.dll" ^
@@ -30,6 +30,7 @@ if /i not "%~1"=="test" exit /b 0
   src\Panel.cs src\Widget.cs src\Display.cs src\Rates.cs src\Updates.cs src\Releases.cs ^
   src\Profiles.cs src\Desktop.cs src\Indicator.cs src\PanelOptions.cs tests\FeatureChecks.cs ^
   src\Rules.cs src\Sessions.cs src\RuleEditor.cs src\Transfer.cs tests\AutomationChecks.cs ^
+  src\Appearance.cs src\Themes.cs src\Layout.cs src\Personalize.cs src\Tray.cs src\Motion.cs tests\AppearanceChecks.cs ^
   src\Automation.cs src\Schedule.cs src\ScheduleEditor.cs ^
   src\UpdateInstaller.cs src\Preferences.cs src\Settings.cs src\Hotkeys.cs src\Shortcuts.cs setup\Setup.cs tests\Checks.cs tests\ScheduleChecks.cs
 if errorlevel 1 exit /b 1

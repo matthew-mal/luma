@@ -66,7 +66,7 @@ partial class Luma
             var pick = Tile("Файл…", false, delegate
             {
                 var dialog = new OpenFileDialog { Filter = "Приложения Windows|*.exe", Title = "Выберите приложение" };
-                if (dialog.ShowDialog(win) == true) name.Text = dialog.SafeFileName;
+                if (dialog.ShowDialog(settings) == true) name.Text = dialog.SafeFileName;
             });
             pick.Width = 58;
             DockPanel.SetDock(pick, Dock.Right);

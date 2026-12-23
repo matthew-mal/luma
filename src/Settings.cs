@@ -26,6 +26,7 @@ partial class Luma
         preferences = Preferences.Load(configPath);
         RenderPresets();
         RenderPanel();
+        ApplyLook();
         keys = new Hotkeys(win, HotkeyPressed, ApplyProfile);
         RegisterKeys();
     }
@@ -49,10 +50,7 @@ partial class Luma
                 LoadScheduleEditor(new Schedule());
                 Notice(null);
             }
-            else if (activeTab == "Rule") LoadRules(new Preferences());
-            else if (activeTab == "Panel") ShowPanelOptions(new Preferences());
-            else if (activeTab == "Profile") { drafts.Clear(); EditProfile(null); }
-            else ShowGeneral(new Preferences());
+            else ResetPage();
         });
         On("Brighter", () => Capture("Brighter"));
         On("Dimmer", () => Capture("Dimmer"));
@@ -82,17 +80,15 @@ partial class Luma
             On(buttonNames[i], delegate
             {
                 PauseSchedule();
-                light.Value = preferences.Levels[index];
+                MoveToPreset(preferences.Levels[index]);
             });
         }
         RenderPresets();
         win.Deactivated += delegate
         {
             if (!ShouldAutoHide() || !win.IsVisible) return;
-            hiddenByFocus.Restart();
-            win.Hide();
+            DelayHide();
         };
-        win.IsVisibleChanged += delegate { if (!win.IsVisible && editing) CloseSettings(); };
     }
 
     bool ShouldAutoHide()
@@ -103,8 +99,9 @@ partial class Luma
     void ToggleTray()
     {
         // Clicking the tray icon also deactivates the panel before the click arrives.
-        if (win.IsVisible) win.Hide();
-        else if (!hiddenByFocus.IsRunning || hiddenByFocus.ElapsedMilliseconds > 300) Reopen();
+        if (editing) { settings.Activate(); return; }
+        if (win.IsVisible) HidePanel();
+        else if (!hiddenByFocus.IsRunning || hiddenByFocus.ElapsedMilliseconds > System.Windows.Forms.SystemInformation.DoubleClickTime + 250) Reopen();
         hiddenByFocus.Reset();
     }
 
@@ -180,14 +177,10 @@ partial class Luma
         if (editing) { CloseSettings(); return; }
         if (installing || trial != 0 || changingMode || closing) return;
         editing = true;
-        Get<ScrollViewer>("PreferencesPage").MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 90);
+        StartEditor();
         Get<ScrollViewer>("PreferencesPage").ScrollToTop();
         ClosePicker();
         if (keys != null) keys.Clear();
-        Get<StackPanel>("MainPage").Visibility = Visibility.Collapsed;
-        Get<ScrollViewer>("PreferencesPage").Visibility = Visibility.Visible;
-        Get<Button>("Settings").Foreground = Paint("#FFCB6D");
-        Get<Button>("Refresh").Visibility = Visibility.Collapsed;
         LoadEditors(preferences);
         ShowBackups();
         SelectTab(false);
@@ -211,10 +204,7 @@ partial class Luma
     {
         editing = false;
         capture = null;
-        Get<ScrollViewer>("PreferencesPage").Visibility = Visibility.Collapsed;
-        Get<StackPanel>("MainPage").Visibility = Visibility.Visible;
-        Get<Button>("Refresh").Visibility = Visibility.Visible;
-        Get<Button>("Settings").Foreground = Paint("#E1E5EF");
+        FinishEditor();
         if (keys != null) RegisterKeys();
     }
 
@@ -249,16 +239,17 @@ partial class Luma
         }
         if (options.Brighter == options.Dimmer)
         {
-            SelectTab(false);
+            OpenTab("Keys");
             Notice("Для двух действий нужны разные сочетания.");
             return;
         }
         ReadPanelOptions(options);
+        if (!SaveLook(options)) return;
         if (!ReadProfiles(options) || !ReadRules(options)) return;
         if (keys != null)
         {
             string conflict = keys.Apply(options);
-            if (conflict != null) { OpenTab(options.Profiles.Exists(p => p.Key != 0 && Hotkeys.Describe(p.Key) == conflict) ? "Profile" : "General"); Notice("Сочетание " + conflict + " занято. Выберите другое."); return; }
+            if (conflict != null) { OpenTab(options.Profiles.Exists(p => p.Key != 0 && Hotkeys.Describe(p.Key) == conflict) ? "Profile" : "Keys"); Notice("Сочетание " + conflict + " занято. Выберите другое."); return; }
             keys.Clear();
         }
         var startup = Get<CheckBox>("StartAtLogin");

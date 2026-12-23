@@ -45,20 +45,22 @@ partial class Luma
     {
         Capture(null);
         activeTab = section;
-        ShowSection("Defaults", section != "Files");
+        ShowSection("Defaults", section != "Files" && section != "About");
         if (section == "Rule") RenderRules();
         Get<Button>("Defaults").ToolTip = section == "Profile" ? "Очистить список профилей после сохранения" :
             "Сбросить текущую вкладку, не меняя автозапуск";
-        foreach (string name in new[] { "General", "Schedule", "Profile", "Panel", "Rule", "Files" })
+        foreach (string name in pages)
         {
             bool active = name == section;
             Get<StackPanel>(name + "Options").Visibility = active ? Visibility.Visible : Visibility.Collapsed;
             var tab = Get<Button>(name + "Tab");
-            tab.Background = Paint(active ? "#AFC4FF" : "#2B303B");
+            tab.Background = active ? Paint("#AFC4FF") : Brushes.Transparent;
             tab.Foreground = Paint(active ? "#142449" : "#E1E5EF");
             tab.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
         }
+        Get<TextBlock>("PageTitle").Text = pageLabels[Array.IndexOf(pages, section)];
         Get<ScrollViewer>("PreferencesPage").ScrollToTop();
+        FadeIn(Get<StackPanel>(section + "Options"));
     }
 
     void LoadScheduleEditor(Schedule plan)
@@ -167,8 +169,8 @@ partial class Luma
             Color = mode,
             Time = new TextBox { Text = time, MaxLength = 5, Width = 59, Height = 28, FontSize = 14,
                 VerticalContentAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center,
-                Background = Paint("#2B303B"), BorderBrush = Paint("#465269"), Foreground = Brushes.White,
-                CaretBrush = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left },
+                Background = Paint("#2B303B"), BorderBrush = Paint("#465269"), Foreground = Paint("#F6F7FC"),
+                CaretBrush = Paint("#F6F7FC"), HorizontalAlignment = HorizontalAlignment.Left },
             Level = new Slider { Maximum = 100, Value = level, Foreground = Paint("#FFCB6D") },
             Remove = new Button { Content = "×", Height = 26, Width = 26, Margin = new Thickness(0),
                 Foreground = Paint("#B6BFCE"), HorizontalAlignment = HorizontalAlignment.Right, ToolTip = "Удалить время" }
@@ -258,7 +260,7 @@ partial class Luma
         Get<TextBlock>("ClockLabel").Text = marker.Visibility == Visibility.Visible ? "Сейчас " + now.ToString("HH:mm") : "График на " + weekdays[selectedDay];
     }
 
-    static void DrawCurve(Canvas canvas, Schedule plan, DateTime day)
+    void DrawCurve(Canvas canvas, Schedule plan, DateTime day)
     {
         var line = new Polyline { Stroke = Paint("#FFCB6D"), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
         var fill = new Polygon { Fill = new LinearGradientBrush(Color.FromArgb(70, 255, 192, 90),

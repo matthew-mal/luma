@@ -51,6 +51,8 @@ partial class Luma
         var b = Get<Button>("Hz");
         b.IsEnabled = rates != null && rates.Options.Count > 1;
         b.Content = rates == null ? "Недоступно" : rates.Current + " Гц   ▾";
+        UpdateCompact();
+        UpdateIcon();
         b.ToolTip = rates == null ? "Обновите список режимов" : rates.Resolution + "  ·  Частоты Windows";
     }
 

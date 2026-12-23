@@ -45,7 +45,8 @@ partial class Luma
         updateButton.Foreground = Paint(available == null ? "#BDD0FF" : "#142449");
         updateButton.ToolTip = message ?? (available == null ? "Проверить обновления на GitHub" : "Установить и перезапустить Luma");
         updateItem.Text = !enabled || available != null ? updateButton.Content.ToString() : "Проверить обновления";
-        if (tray != null) tray.Text = available == null ? version + " · MSI MAG 245F X24" : "Luma · " + label;
+        UpdateIcon();
+        if (CurrentLook.Mode == 1) ShowSection("Footer", available != null);
     }
 
     async void ShowChanges(Version version)

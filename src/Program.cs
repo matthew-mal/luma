@@ -8,7 +8,7 @@ using Drawing = System.Drawing;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Luma")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 [assembly: AssemblyProduct("Luma")]
 partial class Luma
 {
@@ -39,20 +39,13 @@ partial class Luma
             {
                 if (widget.closing || widget.installing) return;
                 e.Cancel = true;
-                widget.win.Hide();
+                widget.HidePanel();
             };
             widget.tray = new Forms.NotifyIcon
             {
                 Icon = Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),
                 Text = "Luma · MSI MAG 245F X24",
                 Visible = true
-            };
-            widget.tray.MouseClick += (s, e) =>
-            {
-                if (e.Button == Forms.MouseButtons.Left)
-                {
-                    widget.ToggleTray();
-                }
             };
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Открыть Luma", null, delegate
@@ -64,12 +57,12 @@ partial class Luma
                 widget.Reopen();
                 if (!widget.editing) widget.ToggleSettings();
             });
+            widget.SetupTray(menu);
             widget.SetupUpdates(menu);
             menu.Items.Add("Выход", null, delegate
             {
                 if (!widget.installing) widget.ExitWidget(app);
             });
-            widget.tray.ContextMenuStrip = menu;
             app.Exit += delegate
             {
                 widget.StopDesktop();
@@ -78,6 +71,7 @@ partial class Luma
                 if (widget.keys != null) widget.keys.Dispose();
                 widget.tray.Visible = false;
                 widget.tray.Dispose();
+                widget.DisposeIcons();
                 menu.Dispose();
             };
             ThreadPool.RegisterWaitForSingleObject(wake, (o, t) => app.Dispatcher.BeginInvoke(new Action(widget.Reopen)), null, -1, false);
@@ -85,9 +79,9 @@ partial class Luma
             {
                 widget.InitializeSettings();
                 widget.RestartSchedule();
-                widget.StartDesktop();
                 if (!silent)
                     widget.Reopen();
+                widget.StartDesktop();
                 if (ready != null)
                 {
                     ready.Set();

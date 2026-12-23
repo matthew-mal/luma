@@ -24,15 +24,10 @@ partial class Luma
     bool updating, busy, moved;
     bool refreshWhenIdle;
     int color = -1;
-    static Brush Paint(string hex)
-    {
-        return (Brush)new BrushConverter().ConvertFromString(hex);
-    }
-
     T Get<T>(string name)
         where T : class
     {
-        return (T)win.FindName(name);
+        return (T)(win.FindName(name) ?? (settings == null ? null : settings.FindName(name)));
     }
 
     void On(string name, Action action)
@@ -43,17 +38,10 @@ partial class Luma
         };
     }
 
-    void Position()
-    {
-        var a = SystemParameters.WorkArea;
-        win.Left = Math.Max(a.Left, Math.Min(moved ? win.Left : a.Right - win.Width - 16, a.Right - win.Width - 10));
-        win.Top = Math.Max(a.Top, Math.Min(moved ? win.Top : a.Bottom - win.ActualHeight - 16, a.Bottom - win.ActualHeight - 10));
-    }
-
     void Reopen()
     {
-        win.Show();
-        Position();
+        if (editing) { settings.Activate(); return; }
+        ShowPanel();
         win.Activate();
         if (installing || trial != 0) return;
         if (busy || pending.Count != 0 || brightnessDelta != 0)
@@ -65,10 +53,14 @@ partial class Luma
     {
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Widget.xaml"))
             win = (Window)XamlReader.Load(stream);
-        win.SizeChanged += delegate
-        {
-            Position();
-        };
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Settings.xaml"))
+            settings = (Window)XamlReader.Load(stream);
+        settings.Resources.MergedDictionaries.Add(win.Resources);
+        double scale = Math.Min(1, (SystemParameters.WorkArea.Width - 16) / 1040);
+        settings.Width = 1040 * scale;
+        settings.Height = Math.Min(730 * scale, SystemParameters.WorkArea.Height - 16);
+        ((FrameworkElement)settings.Content).LayoutTransform = new ScaleTransform(scale, scale);
+        win.SizeChanged += (sender, e) => { Position(); AnimateSize(e.PreviousSize); };
         SetupDisplay();
         win.PreviewKeyDown += (s, e) =>
         {
@@ -82,25 +74,15 @@ partial class Luma
             else if (picker != Picker.Closed)
                 ClosePicker();
             else
-                win.Hide();
+                HidePanel();
             e.Handled = true;
         };
-        Get<Grid>("Header").MouseLeftButtonDown += (s, e) =>
-        {
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                win.DragMove();
-                moved = true;
-            }
-        };
-        On("HideBtn", win.Hide);
+        Get<Grid>("Header").MouseLeftButtonDown += DragPanel;
+        On("HideBtn", HidePanel);
         On("Refresh", Refresh);
-        On("Pin", delegate
-        {
-            win.Topmost = !win.Topmost;
-            Get<Button>("Pin").Foreground = Paint(win.Topmost ? "#FFCB6D" : "#E1E5EF");
-        });
+        On("Pin", TogglePin);
         light = Get<Slider>("Light");
+        ApplyTheme(preferences.Look);
         light.ValueChanged += delegate
         {
             ShowValue();
@@ -126,6 +108,9 @@ partial class Luma
             timer.Stop();
             Flush();
         };
+        SetupPersonalization();
+        SetupLayout();
+        SetupMotion();
         Enable(false);
     }
 
@@ -141,7 +126,8 @@ partial class Luma
     void ShowValue()
     {
         int value = (int)light.Value;
-        Get<TextBlock>("LightValue").Text = value + "%";
+        Get<TextBlock>("MiniValue").Text = Get<TextBlock>("LightValue").Text = value + "%";
+        Get<Slider>("MiniSlider").Value = value;
         int i = 0;
         foreach (Button b in Get<System.Windows.Controls.Primitives.UniformGrid>("Presets").Children)
         {
@@ -228,18 +214,20 @@ partial class Luma
         }
         else
         {
-            light.IsEnabled = v >= 0;
+            Get<Slider>("MiniSlider").IsEnabled = light.IsEnabled = v >= 0;
             if (v >= 0)
             {
                 light.Value = v;
                 ShowValue();
             }
             else
-                Get<TextBlock>("LightValue").Text = "—";
+                Get<TextBlock>("MiniValue").Text = Get<TextBlock>("LightValue").Text = "—";
             Get<UIElement>("Presets").IsEnabled = v >= 0;
         }
 
         updating = false;
+        UpdateCompact();
+        UpdateIcon();
     }
 
     async void Refresh()

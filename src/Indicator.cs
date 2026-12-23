@@ -48,6 +48,7 @@ partial class Luma
         fadeOut.Tick += delegate
         {
             fadeOut.Stop();
+            if (!CurrentLook.Animate) { indicator.Hide(); return; }
             var animation = new DoubleAnimation(0, TimeSpan.FromMilliseconds(180));
             animation.Completed += delegate { if (!fadeOut.IsEnabled && indicator != null) indicator.Hide(); };
             indicator.BeginAnimation(UIElement.OpacityProperty, animation);
@@ -84,7 +85,9 @@ partial class Luma
             area.Top + (area.Height - indicator.Height) / 2 : area.Bottom - indicator.Height - 35;
         fadeOut.Stop();
         double start = indicator.IsVisible ? indicator.Opacity : 0;
-        indicator.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(start, 1, TimeSpan.FromMilliseconds(100)));
+        indicator.BeginAnimation(UIElement.OpacityProperty, null);
+        indicator.Opacity = 1;
+        if (CurrentLook.Animate) indicator.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(start, 1, TimeSpan.FromMilliseconds(150)));
         indicator.Show();
         fadeOut.Start();
     }
