@@ -17,7 +17,8 @@ partial class Luma
 
     void ChangeBy(int step)
     {
-        if (editing || installing || trial != 0 || step == 0) return;
+        if (editing || installing || closing || changingMode || trial != 0 || step == 0) return;
+        ClearManual();
         PauseSchedule();
         showIndicator = true;
         if (pending.ContainsKey(Panel.Brightness))

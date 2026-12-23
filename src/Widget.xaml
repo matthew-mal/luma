@@ -134,6 +134,47 @@
           <Button Name="ProfileTab" Grid.Column="2" Content="Профили" FontSize="13"/>
           <Button Name="PanelTab" Grid.Column="3" Content="Панель" FontSize="13"/>
         </Grid>
+        <UniformGrid Rows="1" Margin="-3,-3,-3,8">
+          <Button Name="RuleTab" Content="Автоматизация" FontSize="13"/>
+          <Button Name="FilesTab" Content="Копии и импорт" FontSize="13"/>
+        </UniformGrid>
+        <StackPanel Name="FilesOptions" Visibility="Collapsed">
+          <TextBlock Text="Перенос настроек" FontSize="16" FontWeight="SemiBold" Margin="0,8"/>
+          <TextBlock Text="В XML сохраняются настройки панели, сочетания клавиш, профили, правила и расписание. Автозагрузка и разрешённые частоты останутся на этом компьютере." FontSize="13" Foreground="#C3CEE1" TextWrapping="Wrap"/>
+          <Button Name="Export" Content="Экспорт сохранённых настроек" Margin="0,12,0,6"/>
+          <Button Name="Import" Content="Импорт из XML" Margin="0,0,0,12" Foreground="#BBD1FF"/>
+          <Border Height="1" Background="#343A47" Margin="0,6,0,8"/>
+          <TextBlock Text="Резервные копии" FontSize="16" FontWeight="SemiBold" Margin="0,5"/>
+          <TextBlock Text="Luma создаёт копию перед обновлением и перед заменой настроек. Выберите копию, проверьте параметры и нажмите «Сохранить»." TextWrapping="Wrap" FontSize="13" Foreground="#C3CEE1"/>
+          <Button Name="RestoreUpdate" Content="До обновления" Margin="0,12,0,6"/>
+          <Button Name="RestorePrevious" Content="До последнего сохранения" Margin="0,0,0,8"/>
+          <TextBlock Text="Импорт заменит несохранённые правки. «Отмена» вернёт действующие настройки." TextWrapping="Wrap" FontSize="12" Foreground="#FFCB6D"/>
+        </StackPanel>
+        <StackPanel Name="RuleOptions" Visibility="Collapsed">
+          <CheckBox Name="AutoProfiles" Content="Профили приложений" FontSize="16" FontWeight="SemiBold"/>
+          <Grid Margin="0,5,0,6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+            <TextBlock Text="Задержка" VerticalAlignment="Center"/>
+            <Slider Name="RuleDelay" Grid.Column="1" Minimum="1" Maximum="15" AutomationProperties.Name="Задержка переключения"/>
+            <TextBlock Grid.Column="2" Text="{Binding ElementName=RuleDelay, Path=Value, StringFormat={}{0:0} с}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+          </Grid>
+          <TextBlock Text="Укажите имя .exe и выберите профиль. Когда условие перестанет выполняться, Luma вернёт прежние настройки." FontSize="12" Foreground="#BBC6DA" TextWrapping="Wrap"/>
+          <StackPanel Name="RuleRows"/>
+          <Button Name="NewRule" Content="+ Добавить приложение" Foreground="#BDD0FF" Margin="0,10,0,6"/>
+          <TextBlock Name="RuleHint" TextWrapping="Wrap" FontSize="12" Foreground="#BBC6DA"/>
+          <Border Background="#343A47" Height="1" Margin="0,15,0,12"/>
+          <TextBlock Text="Ночной режим" FontWeight="SemiBold" FontSize="16"/>
+          <UniformGrid Name="NightChoices" Columns="2" Margin="-3,6"/>
+          <Grid Name="NightControls" Margin="0,4,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+            <TextBlock Text="Яркость" VerticalAlignment="Center"/>
+            <Slider Name="NightLevel" Grid.Column="1" Maximum="100" Foreground="#FFCB6D" AutomationProperties.Name="Ночная яркость"/>
+            <TextBlock Grid.Column="2" Text="{Binding ElementName=NightLevel, Path=Value, StringFormat={}{0:0}%}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+          </Grid>
+          <Border Background="#343A47" Height="1" Margin="0,15,0,8"/>
+          <CheckBox Name="NotifyProfiles" Content="Уведомлять о смене профиля"/>
+          <CheckBox Name="NotifyReturn" Content="Уведомлять о возврате настроек"/>
+        </StackPanel>
         <StackPanel Name="GeneralOptions">
         <CheckBox Name="StartAtLogin" Content="Запускать в трее вместе с Windows"/>
         <CheckBox Name="AutoHide" Content="Скрывать при клике вне панели"/>
@@ -205,6 +246,16 @@
         </StackPanel>
         <StackPanel Name="ScheduleOptions" Visibility="Collapsed">
           <CheckBox Name="UseSchedule" Content="Автояркость по времени" FontSize="16" FontWeight="SemiBold"/>
+          <Button Name="WeekToggle" Margin="0,5,0,0" FontSize="13" Foreground="#BDD0FF"/>
+          <StackPanel Name="WeekControls">
+            <UniformGrid Name="DayChoices" Rows="1" Margin="-3,5"/>
+            <TextBlock Text="Копировать выбранный день" FontSize="12" Foreground="#BBC6DA" Margin="0,0,0,3"/>
+            <UniformGrid Rows="1" Margin="-3,0">
+              <Button Name="CopyWeekdays" Content="На будни" FontSize="12" Height="28"/>
+              <Button Name="CopyWeekend" Content="На выходные" FontSize="12" Height="28"/>
+              <Button Name="CopyTomorrow" Content="На след. день" FontSize="12" Height="28"/>
+            </UniformGrid>
+          </StackPanel>
           <Border Background="#222833" CornerRadius="10" Margin="0,7,0,9" Padding="12,10,12,7">
             <StackPanel>
               <Viewbox Stretch="Fill" Height="65">
@@ -226,7 +277,7 @@
             <Slider Name="FadeMinutes" Grid.Column="1" Minimum="0" Maximum="60" AutomationProperties.Name="Длительность перехода в минутах"/>
             <TextBlock Name="FadeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#BDD0FF"/>
           </Grid>
-          <TextBlock Text="В указанное время начинается переход к новой яркости. Время местное, формат ЧЧ:ММ." TextWrapping="Wrap" FontSize="12" Foreground="#B6BFCE" Margin="0,0,0,8"/>
+          <TextBlock Text="Время начала · яркость · цвет. Нажмите на режим цвета, чтобы сменить его. «Пропуск» оставляет текущий цвет." TextWrapping="Wrap" FontSize="12" Foreground="#B6BFCE" Margin="0,0,0,8"/>
           <StackPanel Name="ScheduleRows"/>
           <Button Name="AddPoint" Content="+ Добавить время" Margin="0,6,0,0" Foreground="#BDD0FF"/>
           <TextBlock Name="PlanHint" FontSize="12" Foreground="#B6BFCE" TextWrapping="Wrap" Margin="0,8,0,0"/>
@@ -242,6 +293,14 @@
       <ScrollViewer Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Name="MainPage">
       <StackPanel Name="Controls">
+        <Grid Margin="0,12,0,-6">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="103"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
+            <TextBlock Name="ActiveProfile" FontWeight="SemiBold" Foreground="#BED1FF" TextTrimming="CharacterEllipsis" Text="Ручной режим"/>
+            <TextBlock Name="ActiveReason" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#BBC6DA"/>
+          </StackPanel>
+          <Button Name="NightMode" Grid.Column="1" Height="32" Margin="0" FontSize="13" ToolTip="Включить или выключить ночной режим"/>
+        </Grid>
         <Grid Name="BrightnessRow" Margin="0,12,0,0" Background="Transparent"
               ToolTip="Прокрутите колёсико, чтобы изменить яркость на 2 процентных пункта">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

@@ -65,6 +65,7 @@ partial class Luma
 
     void DesktopTick(DateTime now)
     {
+        CheckRules(now);
         if (editing && activeTab == "Schedule") MarkTime();
         if (now < reconnectAt || installing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count > 0 || light.IsMouseCaptureWithin) return;

@@ -141,6 +141,8 @@ partial class Luma
             Version target = available;
             byte[] data = await Releases.Download(target);
             bool hidden = !win.IsVisible;
+            Backup("update");
+            if (temporary != null) await ReleaseTemporary();
             if (keys != null) keys.Clear();
             await Task.Run(() => UpdateInstaller.Install(data, target, hidden));
             Application.Current.Shutdown();

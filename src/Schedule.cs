@@ -9,8 +9,15 @@ sealed class Schedule
 {
     internal sealed class Point
     {
-        public readonly int Minute, Level;
-        public Point(int minute, int level) { Minute = minute; Level = level; }
+        public readonly int Minute, Level, Color;
+        public Point(int minute, int level, int color = 0)
+        {
+            if (color != 0 && color != 4 && color != 5 && color != 8 && color != 11)
+                throw new ArgumentException("Неизвестный режим цвета.");
+            Minute = minute;
+            Level = level;
+            Color = color;
+        }
         public string Time { get { return Format(Minute); } }
     }
 
@@ -18,6 +25,17 @@ sealed class Schedule
     public readonly bool Enabled;
     public readonly int FadeMinutes;
     public readonly Point[] Points;
+
+    public readonly Schedule[] Days;
+
+    public Schedule(bool enabled, Schedule[] days) : this(enabled, days[0].FadeMinutes, days[0].Points)
+    {
+        if (days.Length != 7 || days.Any(d => d.Days != null)) throw new ArgumentException("Нужны семь дней.");
+        Days = days.ToArray();
+    }
+
+    public static int Weekday(DateTime date) { return ((int)date.DayOfWeek + 6) % 7; }
+    public Schedule Day(DateTime date) { return Days == null ? this : Days[Weekday(date)]; }
 
     public Schedule() : this(false, 15, new[] {
         new Point(0, 20), new Point(420, 50), new Point(720, 80),
@@ -49,37 +67,38 @@ sealed class Schedule
         return time.Hour * 60 + time.Minute;
     }
 
-    public int Index(DateTime now)
+    public Point Current(DateTime now)
     {
-        int i = Array.FindLastIndex(Points, p => p.Minute <= now.Hour * 60 + now.Minute);
-        return i < 0 ? Points.Length - 1 : i;
+        int minute = now.Hour * 60 + now.Minute;
+        return Array.FindLast(Day(now).Points, p => p.Minute <= minute) ?? Day(now.AddDays(-1)).Points.Last();
     }
 
     public DateTime Start(DateTime now)
     {
-        DateTime start = now.Date.AddMinutes(Points[Index(now)].Minute);
+        DateTime start = now.Date.AddMinutes(Current(now).Minute);
         return start > now ? start.AddDays(-1) : start;
     }
 
     public DateTime Next(DateTime now)
     {
-        DateTime next = now.Date.AddMinutes(Points[(Index(now) + 1) % Points.Length].Minute);
-        return next <= now ? next.AddDays(1) : next;
+        int minute = now.Hour * 60 + now.Minute;
+        var point = Array.Find(Day(now).Points, p => p.Minute > minute);
+        DateTime tomorrow = now.Date.AddDays(1);
+        return point == null ? tomorrow.AddMinutes(Day(tomorrow).Points[0].Minute) : now.Date.AddMinutes(point.Minute);
     }
 
-    // A close pair of points shortens the fade so the next transition never overlaps it.
     public DateTime End(DateTime now)
     {
-        DateTime end = Start(now).AddMinutes(FadeMinutes);
+        DateTime start = Start(now);
+        DateTime end = start.AddMinutes(Day(start).FadeMinutes);
         DateTime next = Next(now);
         return end < next ? end : next;
     }
 
     public int LevelAt(DateTime now)
     {
-        int i = Index(now);
-        int previous = Points[(i + Points.Length - 1) % Points.Length].Level;
-        return Interpolate(previous, Points[i].Level, Start(now), End(now), now);
+        DateTime start = Start(now);
+        return Interpolate(Current(start.AddTicks(-1)).Level, Current(now).Level, start, End(now), now);
     }
 
     public static int Interpolate(int from, int to, DateTime start, DateTime end, DateTime now)
@@ -92,25 +111,37 @@ sealed class Schedule
 
     public bool SameAs(Schedule other)
     {
-        return Enabled == other.Enabled && FadeMinutes == other.FadeMinutes &&
-            Points.Length == other.Points.Length && Points.Zip(other.Points,
-                (a, b) => a.Minute == b.Minute && a.Level == b.Level).All(equal => equal);
+        return XNode.DeepEquals(ToXml(), other.ToXml());
     }
 
     public XElement ToXml()
     {
+        if (Days != null)
+            return new XElement("schedule", new XAttribute("enabled", Enabled), Days.Select(d => d.ToXml()));
         return new XElement("schedule", new XAttribute("enabled", Enabled), new XAttribute("fade", FadeMinutes),
-            Points.Select(p => new XElement("point", new XAttribute("time", p.Time), new XAttribute("level", p.Level))));
+            Points.Select(p => new XElement("point", new XAttribute("time", p.Time), new XAttribute("level", p.Level),
+                p.Color == 0 ? null : new XAttribute("color", p.Color))));
+    }
+
+    public static Schedule ParseXml(XElement element)
+    {
+        bool enabled = (bool)element.Attribute("enabled");
+        var days = element.Elements("schedule").ToArray();
+        if (days.Length != 0)
+        {
+            if (days.Length != 7 || days.Any(d => d.HasElements && d.Element("schedule") != null))
+                throw new ArgumentException("Некорректная неделя.");
+            return new Schedule(enabled, days.Select(ParseXml).ToArray());
+        }
+        return new Schedule(enabled, (int)element.Attribute("fade"),
+            element.Elements("point").Select(p => new Point(Parse((string)p.Attribute("time") ?? ""),
+                (int)p.Attribute("level"), (int?)p.Attribute("color") ?? 0)));
     }
 
     public static Schedule FromXml(XElement element)
     {
         if (element == null) return new Schedule();
-        try
-        {
-            return new Schedule((bool)element.Attribute("enabled"), (int)element.Attribute("fade"),
-                element.Elements("point").Select(p => new Point(Parse((string)p.Attribute("time") ?? ""), (int)p.Attribute("level"))));
-        }
+        try { return ParseXml(element); }
         catch (Exception) { return new Schedule(); }
     }
 }
@@ -126,9 +157,9 @@ sealed class BrightnessFade
     {
         start = now;
         from = actual;
-        Target = schedule.Points[schedule.Index(now)].Level;
+        Target = schedule.Current(now).Level;
         end = schedule.End(now);
-        if (schedule.FadeMinutes > 0 && end <= now)
+        if (schedule.Day(schedule.Start(now)).FadeMinutes > 0 && end <= now)
         {
             // Login, resume or enabling between points: ease into the current level.
             end = now.AddSeconds(Math.Min(30, (schedule.Next(now) - now).TotalSeconds));

@@ -189,6 +189,12 @@ partial class Luma
             index < 0 || index >= preferences.Profiles.Count) return;
         var item = preferences.Profiles[index];
         ClosePicker();
+        if (temporary != null)
+        {
+            var previous = activeRule;
+            if (!await SwitchMode(null, null, false)) return;
+            ignoredRule = previous;
+        }
         if (item.Hz != 0)
         {
             busy = true;
@@ -229,6 +235,14 @@ partial class Luma
     {
         if (item.Color != 0) Queue(Panel.ColorPreset, item.Color);
         if (item.Brightness >= 0) Queue(Panel.Brightness, item.Brightness);
-        if (pending.Count == 0) Status(Connected());
+        if (pending.Count == 0) { Status(Connected()); ConfirmManual(item); }
+        else queuedProfile = item;
+    }
+
+    void ConfirmManual(Profile item)
+    {
+        manualProfile = item;
+        RenderMode();
+        if (preferences.NotifyProfiles) NotifyMode(item.Name, Reason());
     }
 }

@@ -64,6 +64,7 @@ partial class Luma
     void RenderPanel()
     {
         RenderProfiles();
+        RenderMode();
         ShowSection("Presets", preferences.Visible(Preferences.Presets));
         ShowSection("ProfileBar", preferences.Visible(Preferences.ProfileBar) && preferences.Profiles.Count > 0);
         ShowSection("ColorBlock", preferences.Visible(Preferences.Colors));

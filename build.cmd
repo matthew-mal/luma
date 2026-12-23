@@ -29,6 +29,7 @@ if /i not "%~1"=="test" exit /b 0
   /resource:dist\Luma.exe,Luma.exe /resource:src\Widget.xaml,Widget.xaml ^
   src\Panel.cs src\Widget.cs src\Display.cs src\Rates.cs src\Updates.cs src\Releases.cs ^
   src\Profiles.cs src\Desktop.cs src\Indicator.cs src\PanelOptions.cs tests\FeatureChecks.cs ^
+  src\Rules.cs src\Sessions.cs src\RuleEditor.cs src\Transfer.cs tests\AutomationChecks.cs ^
   src\Automation.cs src\Schedule.cs src\ScheduleEditor.cs ^
   src\UpdateInstaller.cs src\Preferences.cs src\Settings.cs src\Hotkeys.cs src\Shortcuts.cs setup\Setup.cs tests\Checks.cs tests\ScheduleChecks.cs
 if errorlevel 1 exit /b 1

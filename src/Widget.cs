@@ -114,6 +114,9 @@ partial class Luma
         SetupScheduleEditor();
         SetupProfiles();
         SetupPanelOptions();
+        SetupRules();
+        SetupTransfer();
+        RenderMode();
         Option(4, "Тёплый");
         Option(5, "Норма");
         Option(8, "Холодный");
@@ -241,7 +244,7 @@ partial class Luma
 
     async void Refresh()
     {
-        if (busy || pending.Count > 0 || trial != 0 || installing)
+        if (busy || pending.Count > 0 || trial != 0 || installing || closing)
             return;
         ClosePicker();
         refreshWhenIdle = false;
@@ -259,7 +262,7 @@ partial class Luma
             if (values[Panel.Brightness] < 0) ScheduleReconnect();
             else ConnectionReady();
             if (editing && draft != null) ProfileOptions();
-            Status(Connected(), values[Panel.Brightness] < 0 ? "Яркость недоступна. Проверьте HDR и подключение." : null);
+            Status(Connected(), values[Panel.Brightness] < 0 ? "Яркость недоступна. Проверьте HDR и подключение." : modeWarning);
         }
         catch (Exception e)
         {
@@ -299,6 +302,7 @@ partial class Luma
     // Coalesce slider movement while one DDC/CI command is in flight.
     void Queue(byte id, int v)
     {
+        if (id == Panel.Brightness || id == Panel.ColorPreset) ClearManual();
         if (id == Panel.Brightness)
         {
             PauseSchedule();
@@ -333,17 +337,7 @@ partial class Luma
                 {
                     using (var m = new Panel())
                     {
-                        if (!m.Write(p.Key, p.Value))
-                            throw new Exception("Монитор отклонил команду. Нажмите ↻ для проверки.");
-                        Thread.Sleep(p.Key == Panel.Brightness ? 65 : 230);
-                        int value = Read(m, p.Key);
-                        if (p.Key != Panel.Brightness && value != p.Value)
-                        {
-                            Thread.Sleep(260);
-                            value = Read(m, p.Key);
-                        }
-
-                        return value;
+                        return WriteChecked(m, p.Key, p.Value);
                     }
                 });
                 if (!pending.ContainsKey(p.Key))
@@ -365,6 +359,11 @@ partial class Luma
         {
             refreshWhenIdle = false;
             ScheduleReconnect();
+        }
+        if (queuedProfile != null)
+        {
+            if (error == null) ConfirmManual(queuedProfile);
+            queuedProfile = null;
         }
         if (showIndicator && error == null && Get<TextBlock>("LightValue").Text.EndsWith("%"))
             ShowIndicator((int)light.Value, preferences.Position);

@@ -22,6 +22,7 @@ partial class Luma
 
     void InitializeSettings()
     {
+        BackupLegacy();
         preferences = Preferences.Load(configPath);
         RenderPresets();
         RenderPanel();
@@ -48,6 +49,7 @@ partial class Luma
                 LoadScheduleEditor(new Schedule());
                 Notice(null);
             }
+            else if (activeTab == "Rule") LoadRules(new Preferences());
             else if (activeTab == "Panel") ShowPanelOptions(new Preferences());
             else if (activeTab == "Profile") { drafts.Clear(); EditProfile(null); }
             else ShowGeneral(new Preferences());
@@ -176,7 +178,7 @@ partial class Luma
     void ToggleSettings()
     {
         if (editing) { CloseSettings(); return; }
-        if (installing || trial != 0) return;
+        if (installing || trial != 0 || changingMode || closing) return;
         editing = true;
         Get<ScrollViewer>("PreferencesPage").MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 90);
         Get<ScrollViewer>("PreferencesPage").ScrollToTop();
@@ -186,11 +188,8 @@ partial class Luma
         Get<ScrollViewer>("PreferencesPage").Visibility = Visibility.Visible;
         Get<Button>("Settings").Foreground = Paint("#FFCB6D");
         Get<Button>("Refresh").Visibility = Visibility.Collapsed;
-        ShowGeneral(preferences);
-        ShowPanelOptions(preferences);
-        drafts = preferences.Profiles.ConvertAll(p => p.Copy());
-        EditProfile(drafts.Count == 0 ? null : drafts[0]);
-        LoadScheduleEditor(preferences.Plan);
+        LoadEditors(preferences);
+        ShowBackups();
         SelectTab(false);
         var startup = Get<CheckBox>("StartAtLogin");
         startup.IsEnabled = true;
@@ -255,7 +254,7 @@ partial class Luma
             return;
         }
         ReadPanelOptions(options);
-        if (!ReadProfiles(options)) return;
+        if (!ReadProfiles(options) || !ReadRules(options)) return;
         if (keys != null)
         {
             string conflict = keys.Apply(options);
@@ -267,6 +266,7 @@ partial class Luma
         bool saved = false;
         try
         {
+            if (File.Exists(configPath)) Backup("previous");
             options.Save(configPath);
             saved = true;
             if (change) Shortcuts.Shortcut(startupFolder, exePath, !startupEnabled, true);
@@ -282,9 +282,14 @@ partial class Luma
         }
         bool planChanged = !preferences.Plan.SameAs(options.Plan);
         preferences = options;
+        if (manualProfile != null)
+            manualProfile = options.Profiles.Find(p => p.Name == manualProfile.Name && p.Color == manualProfile.Color &&
+                p.Hz == manualProfile.Hz && p.Brightness == manualProfile.Brightness);
+        ruleDelay = new RuleDelay();
         if (planChanged) RestartSchedule();
         RenderPresets();
         RenderPanel();
         CloseSettings();
+        if (nightOn) ChangeTemporary(null, true);
     }
 }

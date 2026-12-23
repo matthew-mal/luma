@@ -8,7 +8,7 @@ using Drawing = System.Drawing;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Luma")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 [assembly: AssemblyProduct("Luma")]
 partial class Luma
 {
@@ -35,6 +35,12 @@ partial class Luma
             }
 
             widget.Setup();
+            widget.win.Closing += (s, e) =>
+            {
+                if (widget.closing || widget.installing) return;
+                e.Cancel = true;
+                widget.win.Hide();
+            };
             widget.tray = new Forms.NotifyIcon
             {
                 Icon = Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),
@@ -61,7 +67,7 @@ partial class Luma
             widget.SetupUpdates(menu);
             menu.Items.Add("Выход", null, delegate
             {
-                if (!widget.installing) app.Shutdown();
+                if (!widget.installing) widget.ExitWidget(app);
             });
             widget.tray.ContextMenuStrip = menu;
             app.Exit += delegate

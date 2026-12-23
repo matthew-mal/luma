@@ -19,7 +19,8 @@ partial class Luma
         scheduleTimer.Tick += async delegate { await ScheduleTick(DateTime.Now, ReadScheduled, WriteScheduled); };
         On("ScheduleAction", delegate
         {
-            if (pausedUntil > DateTime.Now || retryAt > DateTime.Now)
+            if (activeRule != null) DismissRule();
+            else if (pausedUntil > DateTime.Now || retryAt > DateTime.Now)
                 RestartSchedule();
             else TogglePicker(Picker.Pause);
         });
@@ -39,16 +40,16 @@ partial class Luma
 
     void PauseSchedule(int minutes = -1)
     {
-        if (!preferences.Plan.Enabled) return;
+        if (!preferences.Plan.Enabled || temporary != null) return;
         DateTime now = DateTime.Now;
         scheduleGeneration++;
         fade = null;
-        DateTime until = minutes <= 0 ? preferences.Plan.Next(now) : now.AddMinutes(minutes);
+        DateTime until = minutes == -2 ? now.Date.AddDays(1) : minutes <= 0 ? preferences.Plan.Next(now) : now.AddMinutes(minutes);
         // Keep an explicit timed hold when the user adjusts brightness again.
-        if (minutes >= 0 || pausedUntil <= now || !timedPause)
+        if (minutes != -1 || pausedUntil <= now || !timedPause)
         {
             pausedUntil = until;
-            timedPause = minutes > 0;
+            timedPause = minutes != -1 && minutes != 0;
         }
         retryAt = DateTime.MinValue;
         ShowScheduleState(now);
@@ -57,23 +58,28 @@ partial class Luma
     void ShowScheduleState(DateTime now)
     {
         var plan = preferences.Plan;
+        RenderMode();
         var panel = Get<Grid>("ScheduleStatus");
-        panel.Visibility = plan.Enabled && preferences.Visible(Preferences.Clock) ? Visibility.Visible : Visibility.Collapsed;
-        if (!plan.Enabled) return;
+        panel.Visibility = activeRule != null || plan.Enabled && preferences.Visible(Preferences.Clock) ?
+            Visibility.Visible : Visibility.Collapsed;
+        if (!plan.Enabled && activeRule == null) return;
         bool paused = pausedUntil > now, failed = retryAt > now;
-        int next = (plan.Index(now) + 1) % plan.Points.Length;
+        var next = plan.Current(plan.Next(now));
         var label = Get<TextBlock>("ScheduleLabel");
-        label.Text = paused ? "Пауза до " + pausedUntil.ToString("HH:mm") :
+        label.Text = activeRule != null && !plan.Enabled ? "Автопрофиль" :
+            temporary != null ? "Пауза · " + (nightOn ? "ночной режим" : "автопрофиль") :
+            paused ? "Пауза до " + pausedUntil.ToString("HH:mm") :
             failed ? "Нет ответа от монитора" :
             fade != null && lastScheduled != fade.Target ? "Переход к " + fade.Target + "%" :
-            "Далее в " + plan.Points[next].Time + "  ·  " + plan.Points[next].Level + "%";
-        Get<Button>("ScheduleAction").Content = paused ? "Возобновить" : failed ? "Повторить" : "Пауза  ▾";
+            "Далее в " + next.Time + "  ·  " + next.Level + "%";
+        ShowSection("ScheduleAction", !nightOn);
+        Get<Button>("ScheduleAction").Content = activeRule != null ? "Вернуть" : paused ? "Возобновить" : failed ? "Повторить" : "Пауза  ▾";
     }
 
     async Task ScheduleTick(DateTime now, Func<Task<int>> read, Func<int, Task<int>> write)
     {
         var plan = preferences.Plan;
-        if (!plan.Enabled || installing || trial != 0 || busy || brightnessDelta != 0 ||
+        if (!plan.Enabled || closing || temporary != null || installing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count != 0 || light.IsMouseCaptureWithin) return;
         if (now < pausedUntil || now < retryAt) return;
         pausedUntil = retryAt = DateTime.MinValue;
@@ -93,9 +99,18 @@ partial class Luma
         {
             if (fade == null)
             {
+                int mode = plan.Current(now).Color;
+                if (mode != 0)
+                {
+                    int resultColor = await setScheduledColor(mode);
+                    if (generation != scheduleGeneration) return;
+                    if (resultColor != mode) throw new InvalidOperationException();
+                    Apply(Panel.ColorPreset, mode);
+                }
                 int current = await read();
                 if (generation != scheduleGeneration) return;
                 if (current < 0) throw new InvalidOperationException();
+                if (activeStart != plan.Start(now)) ClearManual();
                 activeStart = plan.Start(now);
                 fade = new BrightnessFade(plan, now, current);
                 lastScheduled = current;
@@ -128,6 +143,15 @@ partial class Luma
             if (refreshWhenIdle && win.IsVisible) Refresh();
         }
     }
+
+    Func<int, Task<int>> setScheduledColor = mode => Task.Run(() =>
+    {
+        using (var panel = new Panel())
+        {
+            if (Read(panel, Panel.ColorPreset) == mode) return mode;
+            return WriteChecked(panel, Panel.ColorPreset, mode);
+        }
+    });
 
     static Task<int> ReadScheduled()
     {

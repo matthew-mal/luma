@@ -81,7 +81,7 @@ partial class Luma
         w.scheduleTimer.Stop();
         w.Click("ScheduleAction");
         var choices = w.Get<UniformGrid>("Choices");
-        Expect(choices.Children.Count == 4, "pause durations");
+        Expect(choices.Children.Count == 5, "pause durations");
         ((Button)choices.Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var end = w.pausedUntil;
         w.ChangeBy(-9);

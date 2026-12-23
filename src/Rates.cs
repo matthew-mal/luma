@@ -87,7 +87,7 @@ sealed class Rates
         Options.Add(Current);
     }
 
-    private bool Matches(int hz)
+    public bool Matches(int hz)
     {
         Mode now;
         using (var panel = new Panel())

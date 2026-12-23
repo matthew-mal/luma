@@ -77,8 +77,8 @@ partial class Luma
         grid.Columns = kind == Picker.Frequency ? 3 : 2;
         if (kind == Picker.Pause)
         {
-            foreach (int duration in new[] { 30, 60, 120, 0 })
-                AddChoice(grid, duration == 0 ? "До след. точки" : duration + " мин", false, () => PauseSchedule(duration));
+            foreach (int duration in new[] { 30, 60, 120, 0, -2 })
+                AddChoice(grid, duration == -2 ? "До завтра" : duration == 0 ? "До след. точки" : duration + " мин", false, () => PauseSchedule(duration));
         }
         else if (kind == Picker.Frequency)
         {
@@ -213,6 +213,16 @@ partial class Luma
             }
         }
 
+        if (saved)
+        {
+            RememberMode(rates.Resolution, target);
+            if (temporary != null && activeOverride != null)
+            {
+                temporary.Hz = target;
+                activeOverride.Hz = 0;
+            }
+            if (profile == null) ClearManual();
+        }
         bool ok = saved || Restore();
         win.Topmost = wasTop;
         Get<UIElement>("Confirm").Visibility = Visibility.Collapsed;
