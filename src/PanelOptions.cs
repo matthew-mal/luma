@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+
+partial class Luma
+{
+    readonly Dictionary<int, CheckBox> sections = new Dictionary<int, CheckBox>();
+    int indicatorPosition;
+
+    void SetupPanelOptions()
+    {
+        On("PanelTab", () => OpenTab("Panel"));
+        On("PreviewIndicator", () => ShowIndicator((int)light.Value, indicatorPosition, true));
+        Section(Preferences.Presets, "Пресеты яркости");
+        Section(Preferences.ProfileBar, "Сохранённые профили");
+        Section(Preferences.Clock, "Состояние расписания и пауза");
+        Section(Preferences.Colors, "Цветовая температура");
+        Section(Preferences.Frequency, "Частота обновления");
+        Section(Preferences.Language, "Язык меню монитора");
+        Get<ScrollViewer>("MainScroll").MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 90);
+    }
+
+    void Section(int flag, string title)
+    {
+        var box = new CheckBox { Content = title };
+        sections.Add(flag, box);
+        Get<StackPanel>("Sections").Children.Add(box);
+    }
+
+    void ShowPanelOptions(Preferences options)
+    {
+        Get<CheckBox>("Wheel").IsChecked = options.Wheel;
+        Get<Slider>("WheelStep").Value = options.WheelStep;
+        Get<CheckBox>("Indicator").IsChecked = options.Indicator;
+        SelectPosition(options.Position);
+        foreach (var item in sections) item.Value.IsChecked = options.Visible(item.Key);
+    }
+
+    void SelectPosition(int position)
+    {
+        indicatorPosition = position;
+        var grid = Get<UniformGrid>("Positions");
+        grid.Children.Clear();
+        string[] labels = { "Снизу", "Сверху", "По центру" };
+        for (int i = 0; i < labels.Length; i++)
+        {
+            int index = i;
+            grid.Children.Add(Tile(labels[i], i == position, () => SelectPosition(index)));
+        }
+    }
+
+    void ReadPanelOptions(Preferences options)
+    {
+        options.Wheel = Get<CheckBox>("Wheel").IsChecked == true;
+        options.WheelStep = (int)Get<Slider>("WheelStep").Value;
+        options.Indicator = Get<CheckBox>("Indicator").IsChecked == true;
+        options.Position = indicatorPosition;
+        foreach (var item in sections)
+            if (item.Value.IsChecked != true) options.Hidden |= item.Key;
+    }
+
+    void RenderPanel()
+    {
+        RenderProfiles();
+        ShowSection("Presets", preferences.Visible(Preferences.Presets));
+        ShowSection("ProfileBar", preferences.Visible(Preferences.ProfileBar) && preferences.Profiles.Count > 0);
+        ShowSection("ColorBlock", preferences.Visible(Preferences.Colors));
+        ShowSection("RateBlock", preferences.Visible(Preferences.Frequency));
+        ShowSection("LanguageBlock", preferences.Visible(Preferences.Language));
+        ShowSection("ExtraDivider", preferences.Visible(Preferences.Frequency) || preferences.Visible(Preferences.Language));
+        Get<Grid>("BrightnessRow").ToolTip = "Шаг колёсика — " + preferences.WheelStep + "%";
+        ShowScheduleState(DateTime.Now);
+    }
+
+    void ShowSection(string name, bool show)
+    {
+        Get<UIElement>(name).Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+}

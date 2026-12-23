@@ -12,8 +12,14 @@ partial class Luma
     void HotkeyPressed(int direction)
     {
         if (editing || installing || trial != 0 || !preferences.KeysEnabled) return;
+        ChangeBy(direction * preferences.Step);
+    }
+
+    void ChangeBy(int step)
+    {
+        if (editing || installing || trial != 0 || step == 0) return;
         PauseSchedule();
-        int step = direction * preferences.Step;
+        showIndicator = true;
         if (pending.ContainsKey(Panel.Brightness))
         {
             Queue(Panel.Brightness, Math.Max(0, Math.Min(100, pending[Panel.Brightness] + step)));
@@ -45,16 +51,18 @@ sealed class Hotkeys : IDisposable
 {
     const int UpId = 101, DownId = 102, WmHotkey = 0x312;
     readonly HwndSource source;
-    readonly Action<int> adjust;
+    const int FirstProfile = 201;
+    readonly Action<int> adjust, select;
 
     [DllImport("user32.dll")]
     static extern bool RegisterHotKey(IntPtr hwnd, int id, int modifiers, int key);
     [DllImport("user32.dll")]
     static extern bool UnregisterHotKey(IntPtr hwnd, int id);
 
-    public Hotkeys(Window window, Action<int> adjust)
+    public Hotkeys(Window window, Action<int> adjust, Action<int> select)
     {
         this.adjust = adjust;
+        this.select = select;
         source = HwndSource.FromHwnd(new WindowInteropHelper(window).EnsureHandle());
         source.AddHook(Receive);
     }
@@ -98,8 +106,17 @@ sealed class Hotkeys : IDisposable
     public string Apply(Preferences p)
     {
         Clear();
+        for (int i = 0; i < p.Profiles.Count; i++)
+        {
+            int chord = p.Profiles[i].Key;
+            if (chord != 0 && !Bind(FirstProfile + i, chord))
+            {
+                Clear();
+                return Describe(chord);
+            }
+        }
         if (!p.KeysEnabled) return null;
-        if (!Bind(UpId, p.Brighter)) return Describe(p.Brighter);
+        if (!Bind(UpId, p.Brighter)) { Clear(); return Describe(p.Brighter); }
         if (!Bind(DownId, p.Dimmer))
         {
             Clear();
@@ -115,6 +132,11 @@ sealed class Hotkeys : IDisposable
             handled = true;
             adjust(id.ToInt32() == UpId ? 1 : -1);
         }
+        else if (message == WmHotkey && id.ToInt32() >= FirstProfile && id.ToInt32() < FirstProfile + Profile.Limit)
+        {
+            handled = true;
+            select(id.ToInt32() - FirstProfile);
+        }
         return IntPtr.Zero;
     }
 
@@ -123,6 +145,7 @@ sealed class Hotkeys : IDisposable
         if (source.IsDisposed) return;
         UnregisterHotKey(source.Handle, UpId);
         UnregisterHotKey(source.Handle, DownId);
+        for (int i = 0; i < Profile.Limit; i++) UnregisterHotKey(source.Handle, FirstProfile + i);
     }
 
     public void Dispose()

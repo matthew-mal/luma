@@ -112,6 +112,8 @@ partial class Luma
         SetupSettings();
         SetupAutomation();
         SetupScheduleEditor();
+        SetupProfiles();
+        SetupPanelOptions();
         Option(4, "Тёплый");
         Option(5, "Норма");
         Option(8, "Холодный");
@@ -127,7 +129,9 @@ partial class Luma
     void AdjustBrightness(object sender, MouseWheelEventArgs e)
     {
         if (!light.IsEnabled || e.Delta == 0) return;
-        light.Value += Math.Sign(e.Delta) * 2;
+        double before = light.Value;
+        light.Value += Math.Sign(e.Delta) * preferences.WheelStep;
+        if (before != light.Value) showIndicator = true;
         e.Handled = true;
     }
 
@@ -237,7 +241,7 @@ partial class Luma
 
     async void Refresh()
     {
-        if (busy || pending.Count > 0 || trial != 0)
+        if (busy || pending.Count > 0 || trial != 0 || installing)
             return;
         ClosePicker();
         refreshWhenIdle = false;
@@ -252,6 +256,9 @@ partial class Luma
                 Apply(p.Key, p.Value);
             busy = false;
             Enable(true);
+            if (values[Panel.Brightness] < 0) ScheduleReconnect();
+            else ConnectionReady();
+            if (editing && draft != null) ProfileOptions();
             Status(Connected(), values[Panel.Brightness] < 0 ? "Яркость недоступна. Проверьте HDR и подключение." : null);
         }
         catch (Exception e)
@@ -259,6 +266,9 @@ partial class Luma
             busy = false;
             Enable(false);
             Get<Button>("Refresh").IsEnabled = true;
+            rates = null;
+            ShowRates();
+            ScheduleReconnect();
             Status("Нет связи", e.Message);
         }
         refreshWhenIdle = false;
@@ -303,7 +313,7 @@ partial class Luma
     async void Flush()
     {
         if (busy) { if (brightnessDelta != 0 || pending.Count != 0) timer.Start(); return; }
-        if (pending.Count == 0 && brightnessDelta == 0) return;
+        if (pending.Count == 0 && brightnessDelta == 0) { showIndicator = false; return; }
         busy = true;
         Status("Применение…");
         string error = null;
@@ -351,6 +361,14 @@ partial class Luma
 
         busy = false;
         ShowRates();
+        if (error != null)
+        {
+            refreshWhenIdle = false;
+            ScheduleReconnect();
+        }
+        if (showIndicator && error == null && Get<TextBlock>("LightValue").Text.EndsWith("%"))
+            ShowIndicator((int)light.Value, preferences.Position);
+        showIndicator = false;
         if (error != null && !win.IsVisible && tray != null)
             tray.ShowBalloonTip(3000, "Luma", error, System.Windows.Forms.ToolTipIcon.Warning);
         Status(error == null ? Connected() : "Проверьте монитор", error);

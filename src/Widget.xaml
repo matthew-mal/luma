@@ -124,10 +124,16 @@
       <ScrollViewer Name="PreferencesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
        <StackPanel>
         <TextBlock Text="Настройки Luma" FontWeight="SemiBold" FontSize="20" Margin="0,16,0,9"/>
-        <UniformGrid Rows="1" Margin="-3,2,-3,9">
-          <Button Name="GeneralTab" Content="Основные"/>
-          <Button Name="ScheduleTab" Content="Расписание"/>
-        </UniformGrid>
+        <Grid Margin="-3,2,-3,9">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.08*"/><ColumnDefinition Width="1.18*"/>
+            <ColumnDefinition Width="1.04*"/><ColumnDefinition Width=".86*"/>
+          </Grid.ColumnDefinitions>
+          <Button Name="GeneralTab" Content="Основные" FontSize="13"/>
+          <Button Name="ScheduleTab" Grid.Column="1" Content="Расписание" FontSize="13"/>
+          <Button Name="ProfileTab" Grid.Column="2" Content="Профили" FontSize="13"/>
+          <Button Name="PanelTab" Grid.Column="3" Content="Панель" FontSize="13"/>
+        </Grid>
         <StackPanel Name="GeneralOptions">
         <CheckBox Name="StartAtLogin" Content="Запускать в трее вместе с Windows"/>
         <CheckBox Name="AutoHide" Content="Скрывать при клике вне панели"/>
@@ -156,6 +162,47 @@
         <TextBlock Text="Пресеты яркости" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,6"/>
         <StackPanel Name="Levels"/>
         </StackPanel>
+        <StackPanel Name="PanelOptions" Visibility="Collapsed">
+          <CheckBox Name="Wheel" Content="Колёсико над значком в трее"/>
+          <Grid Margin="0,6,0,9">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+            <TextBlock Text="Шаг колёсика" VerticalAlignment="Center"/>
+            <Slider Name="WheelStep" Grid.Column="1" Minimum="1" Maximum="10" AutomationProperties.Name="Шаг колёсика"/>
+            <TextBlock Grid.Column="2" Text="{Binding ElementName=WheelStep, Path=Value, StringFormat={}{0:0}%}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+          </Grid>
+          <CheckBox Name="Indicator" Content="Всплывающий индикатор яркости"/>
+          <UniformGrid Name="Positions" Rows="1" Margin="-3,3"/>
+          <Button Name="PreviewIndicator" Content="Показать пример" Foreground="#BDD0FF" Margin="0,6"/>
+          <Border Height="1" Background="#343A47" Margin="0,11,0,12"/>
+          <TextBlock Text="На главной панели" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,5"/>
+          <StackPanel Name="Sections"/>
+        </StackPanel>
+        <StackPanel Name="ProfileOptions" Visibility="Collapsed">
+          <UniformGrid Name="ProfileChoices" Columns="2" Margin="-3,0"/>
+          <Button Name="AddProfile" Content="+ Создать из текущих настроек" Margin="0,6" Foreground="#BDD0FF"/>
+          <TextBlock Text="Профиль меняет выбранные параметры одним нажатием. «Пропуск» оставляет значение как есть." FontSize="12" TextWrapping="Wrap" Foreground="#B6BFCE" Margin="0,3,0,6"/>
+          <StackPanel Name="ProfileEditor">
+            <TextBox Name="ProfileName" MaxLength="20" Height="33" Background="#2B303B" BorderBrush="#465269" Foreground="White" CaretBrush="White" Padding="8,0" VerticalContentAlignment="Center" Margin="0,6" AutomationProperties.Name="Название профиля"/>
+            <CheckBox Name="IncludeLight" Content="Яркость"/>
+            <Grid>
+              <Slider Name="ProfileLevel" Maximum="100" Foreground="#FFCB6D" Margin="0,0,52,0" AutomationProperties.Name="Яркость профиля"/>
+              <TextBlock Text="{Binding ElementName=ProfileLevel, Path=Value, StringFormat={}{0:0}%}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#FFCB6D"/>
+            </Grid>
+            <TextBlock Text="Цветовая температура" Margin="0,8,0,3"/>
+            <UniformGrid Name="ProfileColors" Columns="3" Margin="-3,0"/>
+            <TextBlock Text="Частота обновления" Margin="0,8,0,3"/>
+            <UniformGrid Name="ProfileRates" Columns="3" Margin="-3,0"/>
+            <Grid Margin="-3,9">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="95"/></Grid.ColumnDefinitions>
+              <Button Name="ProfileKey" FontSize="13"/>
+              <Button Name="ClearProfileKey" Grid.Column="1" Content="Очистить" FontSize="13"/>
+            </Grid>
+            <UniformGrid Rows="1" Margin="-3,0">
+              <Button Name="ReadProfile" Content="Взять текущие" FontSize="13" ToolTip="Скопировать значения с главной панели"/>
+              <Button Name="RemoveProfile" Content="Удалить профиль" FontSize="13" Foreground="#FFB5A5"/>
+            </UniformGrid>
+          </StackPanel>
+        </StackPanel>
         <StackPanel Name="ScheduleOptions" Visibility="Collapsed">
           <CheckBox Name="UseSchedule" Content="Автояркость по времени" FontSize="16" FontWeight="SemiBold"/>
           <Border Background="#222833" CornerRadius="10" Margin="0,7,0,9" Padding="12,10,12,7">
@@ -172,6 +219,7 @@
               </Grid>
             </StackPanel>
           </Border>
+          <TextBlock Name="ClockLabel" FontSize="12" Foreground="#B7CBFF" Margin="0,0,0,6"/>
           <Grid Margin="0,0,0,7">
             <Grid.ColumnDefinitions><ColumnDefinition Width="79"/><ColumnDefinition Width="*"/><ColumnDefinition Width="62"/></Grid.ColumnDefinitions>
             <TextBlock Text="Переход" VerticalAlignment="Center"/>
@@ -191,6 +239,7 @@
         </UniformGrid>
        </StackPanel>
       </ScrollViewer>
+      <ScrollViewer Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Name="MainPage">
       <StackPanel Name="Controls">
         <Grid Name="BrightnessRow" Margin="0,12,0,0" Background="Transparent"
@@ -214,15 +263,24 @@
           </StackPanel>
           <Button Name="ScheduleAction" HorizontalAlignment="Right" Margin="0" MinWidth="84" Height="28" FontSize="13" Foreground="#BDD0FF"/>
         </Grid>
+        <StackPanel Name="ProfileBar" Visibility="Collapsed">
+          <Grid Margin="0,10,0,2">
+            <TextBlock Text="Профили" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16"/>
+            <Button Name="EditProfiles" Content="Изменить" HorizontalAlignment="Right" Height="26" FontSize="12" Foreground="#BDD0FF" Margin="0" Width="83"/>
+          </Grid>
+          <UniformGrid Name="ProfileButtons" Columns="2" Margin="-3,0"/>
+        </StackPanel>
+        <StackPanel Name="ColorBlock">
         <Border Height="1" Background="#343A47" Margin="0,17,0,13" />
         <TextBlock Text="Цветовая температура" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
         <UniformGrid Name="Colors" Rows="1" Margin="-3,0" />
-        <Border Height="1" Background="#343A47" Margin="0,16,0,12" />
-        <Grid>
+        </StackPanel>
+        <Border Name="ExtraDivider" Height="1" Background="#343A47" Margin="0,16,0,4" />
+        <Grid Name="RateBlock" Margin="0,8,0,0">
           <TextBlock Text="Частота обновления" VerticalAlignment="Center" />
           <Button Name="Hz" Content="—" Width="146" HorizontalAlignment="Right" Margin="0" Foreground="#BDD0FF" />
         </Grid>
-        <Grid Margin="0,8,0,0">
+        <Grid Name="LanguageBlock" Margin="0,8,0,0">
           <TextBlock Text="Язык меню монитора" VerticalAlignment="Center" />
           <Button Name="Language" Content="—" Width="146" HorizontalAlignment="Right" Margin="0" ToolTip="Язык экранного меню MSI" />
         </Grid>
@@ -249,9 +307,15 @@
         </StackPanel>
         <Button Grid.Column="1" Name="Update" FontSize="12" Height="27" MinWidth="100" Margin="0" Foreground="#BDD0FF" />
       </Grid>
+      <Expander Name="Changes" Visibility="Collapsed" Foreground="#BDD0FF" Margin="0,8,0,0" FontSize="13">
+        <ScrollViewer MaxHeight="175" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <TextBlock Name="ReleaseText" TextWrapping="Wrap" Foreground="#E1E5EF" Margin="2,6,6,3"/>
+        </ScrollViewer>
+      </Expander>
       <TextBlock Name="UpdateError" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="#FFD18A" FontSize="13" />
       <TextBlock Name="Error" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Foreground="#FFD18A" FontSize="13" />
       </StackPanel>
+      </ScrollViewer>
     </StackPanel>
   </Border>
 </Window>

@@ -19,6 +19,15 @@ partial class Luma
     {
         updateButton = Get<Button>("Update");
         updateItem = menu.Items.Add("Проверить обновления", null, delegate { UpdateClick(); });
+        menu.Items.Add("Что нового", null, delegate
+        {
+            if (editing || installing || trial != 0) return;
+            Reopen();
+            ShowChanges(available ?? Releases.Installed);
+            var changes = Get<Expander>("Changes");
+            changes.IsExpanded = true;
+            changes.BringIntoView();
+        });
         On("Update", UpdateClick);
         updateTimer.Tick += delegate { CheckUpdates(false); };
         RenderUpdates(null);
@@ -37,6 +46,21 @@ partial class Luma
         updateButton.ToolTip = message ?? (available == null ? "Проверить обновления на GitHub" : "Установить и перезапустить Luma");
         updateItem.Text = !enabled || available != null ? updateButton.Content.ToString() : "Проверить обновления";
         if (tray != null) tray.Text = available == null ? version + " · MSI MAG 245F X24" : "Luma · " + label;
+    }
+
+    async void ShowChanges(Version version)
+    {
+        var panel = Get<Expander>("Changes");
+        panel.Tag = version;
+        panel.Visibility = version == null ? Visibility.Collapsed : Visibility.Visible;
+        if (version == null) return;
+        panel.Header = "Что нового в " + version.ToString(3);
+        var block = Get<TextBlock>("ReleaseText");
+        block.Text = "Загрузка описания…";
+        string notes;
+        try { notes = await Releases.Notes(version); }
+        catch (Exception) { notes = "Не удалось получить описание с GitHub. Повторите попытку позже."; }
+        if (version.Equals(panel.Tag)) block.Text = notes;
     }
 
     void UpdateMessage(string text)
@@ -66,6 +90,7 @@ partial class Luma
             Version latest = await Releases.Latest();
             bool notify = latest > Releases.Installed && latest != available;
             available = latest > Releases.Installed ? latest : null;
+            if (available != null || !Get<Expander>("Changes").IsExpanded) ShowChanges(available);
             success = true;
             UpdateMessage(null);
             if (notify && !win.IsVisible && tray != null)

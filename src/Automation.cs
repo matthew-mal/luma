@@ -12,6 +12,7 @@ partial class Luma
     int lastScheduled = -1;
     DateTime activeStart, pausedUntil, retryAt, lastTick;
     int scheduleGeneration;
+    bool timedPause;
 
     void SetupAutomation()
     {
@@ -20,7 +21,7 @@ partial class Luma
         {
             if (pausedUntil > DateTime.Now || retryAt > DateTime.Now)
                 RestartSchedule();
-            else PauseSchedule();
+            else TogglePicker(Picker.Pause);
         });
     }
 
@@ -36,13 +37,19 @@ partial class Luma
         scheduleTimer.Start();
     }
 
-    void PauseSchedule()
+    void PauseSchedule(int minutes = -1)
     {
         if (!preferences.Plan.Enabled) return;
         DateTime now = DateTime.Now;
         scheduleGeneration++;
         fade = null;
-        pausedUntil = preferences.Plan.Next(now);
+        DateTime until = minutes <= 0 ? preferences.Plan.Next(now) : now.AddMinutes(minutes);
+        // Keep an explicit timed hold when the user adjusts brightness again.
+        if (minutes >= 0 || pausedUntil <= now || !timedPause)
+        {
+            pausedUntil = until;
+            timedPause = minutes > 0;
+        }
         retryAt = DateTime.MinValue;
         ShowScheduleState(now);
     }
@@ -51,7 +58,7 @@ partial class Luma
     {
         var plan = preferences.Plan;
         var panel = Get<Grid>("ScheduleStatus");
-        panel.Visibility = plan.Enabled ? Visibility.Visible : Visibility.Collapsed;
+        panel.Visibility = plan.Enabled && preferences.Visible(Preferences.Clock) ? Visibility.Visible : Visibility.Collapsed;
         if (!plan.Enabled) return;
         bool paused = pausedUntil > now, failed = retryAt > now;
         int next = (plan.Index(now) + 1) % plan.Points.Length;
@@ -60,7 +67,7 @@ partial class Luma
             failed ? "Нет ответа от монитора" :
             fade != null && lastScheduled != fade.Target ? "Переход к " + fade.Target + "%" :
             "Далее в " + plan.Points[next].Time + "  ·  " + plan.Points[next].Level + "%";
-        Get<Button>("ScheduleAction").Content = paused ? "Возобновить" : failed ? "Повторить" : "Пауза";
+        Get<Button>("ScheduleAction").Content = paused ? "Возобновить" : failed ? "Повторить" : "Пауза  ▾";
     }
 
     async Task ScheduleTick(DateTime now, Func<Task<int>> read, Func<int, Task<int>> write)
@@ -69,6 +76,7 @@ partial class Luma
         if (!plan.Enabled || installing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count != 0 || light.IsMouseCaptureWithin) return;
         if (now < pausedUntil || now < retryAt) return;
+        pausedUntil = retryAt = DateTime.MinValue;
 
         if (lastTick > now || (now - lastTick).TotalSeconds > 45 || plan.Start(now) != activeStart)
             fade = null;
@@ -110,6 +118,7 @@ partial class Luma
             {
                 fade = null;
                 retryAt = now.AddMinutes(1);
+                ScheduleReconnect();
             }
         }
         finally

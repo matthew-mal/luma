@@ -12,7 +12,8 @@ partial class Luma
     {
         Closed,
         Frequency,
-        Language
+        Language,
+        Pause
     }
 
     Picker picker;
@@ -74,7 +75,12 @@ partial class Luma
         var scroll = Get<ScrollViewer>("Picker");
         grid.Children.Clear();
         grid.Columns = kind == Picker.Frequency ? 3 : 2;
-        if (kind == Picker.Frequency)
+        if (kind == Picker.Pause)
+        {
+            foreach (int duration in new[] { 30, 60, 120, 0 })
+                AddChoice(grid, duration == 0 ? "До след. точки" : duration + " мин", false, () => PauseSchedule(duration));
+        }
+        else if (kind == Picker.Frequency)
         {
             foreach (int hz in rates.Options.Reverse())
                 AddChoice(grid, hz + " Гц", hz == rates.Current, () => BeginRate(hz));
@@ -117,7 +123,9 @@ partial class Luma
         grid.Children.Add(b);
     }
 
-    void BeginRate(int hz)
+    Profile afterRate;
+
+    void BeginRate(int hz, Profile profile = null)
     {
         if (rates == null || hz == rates.Current || trial != 0 || busy || pending.Count > 0 || brightnessDelta != 0)
             return;
@@ -125,6 +133,7 @@ partial class Luma
         {
             rates.TryRate(hz);
             trial = hz;
+            afterRate = profile;
             wasTop = win.Topmost;
             win.Topmost = true;
             Enable(false);
@@ -186,6 +195,8 @@ partial class Luma
         if (trial == 0)
             return;
         int target = trial;
+        Profile profile = afterRate;
+        afterRate = null;
         trial = 0;
         countdown.Stop();
         elapsed.Stop();
@@ -214,6 +225,11 @@ partial class Luma
             return;
         }
 
+        if (saved && profile != null)
+        {
+            QueueProfile(profile);
+            if (pending.Count != 0) { refreshWhenIdle = true; return; }
+        }
         if (win.IsVisible)
             Refresh();
         else

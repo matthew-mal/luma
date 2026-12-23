@@ -28,15 +28,21 @@ partial class Luma
         Get<CheckBox>("UseSchedule").Unchecked += delegate { PreviewSchedule(); };
     }
 
-    void SelectTab(bool schedule)
+    string activeTab;
+
+    void SelectTab(bool schedule) { OpenTab(schedule ? "Schedule" : "General"); }
+
+    void OpenTab(string section)
     {
         Capture(null);
-        Get<StackPanel>("GeneralOptions").Visibility = schedule ? Visibility.Collapsed : Visibility.Visible;
-        Get<StackPanel>("ScheduleOptions").Visibility = schedule ? Visibility.Visible : Visibility.Collapsed;
-        foreach (string name in new[] { "GeneralTab", "ScheduleTab" })
+        activeTab = section;
+        Get<Button>("Defaults").ToolTip = section == "Profile" ? "Очистить список профилей после сохранения" :
+            "Сбросить текущую вкладку, не меняя автозапуск";
+        foreach (string name in new[] { "General", "Schedule", "Profile", "Panel" })
         {
-            bool active = (name == "ScheduleTab") == schedule;
-            var tab = Get<Button>(name);
+            bool active = name == section;
+            Get<StackPanel>(name + "Options").Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+            var tab = Get<Button>(name + "Tab");
             tab.Background = Paint(active ? "#AFC4FF" : "#2B303B");
             tab.Foreground = Paint(active ? "#142449" : "#E1E5EF");
             tab.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
@@ -134,16 +140,35 @@ partial class Luma
         try
         {
             Schedule plan = ReadScheduleEditor();
-            hint.Text = plan.Enabled ? "Ручная регулировка поставит расписание на паузу до следующей точки." :
+            hint.Text = plan.Enabled ? "Для паузы на 30, 60 или 120 минут нажмите «Пауза» на главной панели." :
                 "Расписание выключено. Можно настроить его заранее.";
             hint.Foreground = Paint("#B6BFCE");
             DrawCurve(canvas, plan);
+            MarkTime();
         }
         catch (ArgumentException e)
         {
             hint.Text = e.Message;
             hint.Foreground = Paint("#FFD18A");
         }
+    }
+
+    void MarkTime()
+    {
+        var canvas = Get<Canvas>("Curve");
+        if (canvas.Children.Count == 0) return;
+        var marker = canvas.Tag as Line;
+        if (marker == null)
+        {
+            marker = new Line { Y1 = 0, Y2 = 65, Stroke = Paint("#B7CBFF"), StrokeThickness = 1.5,
+                StrokeDashArray = new DoubleCollection { 3, 2 } };
+            canvas.Tag = marker;
+        }
+        if (!canvas.Children.Contains(marker)) canvas.Children.Add(marker);
+        var now = DateTime.Now;
+        marker.X1 = marker.X2 = now.TimeOfDay.TotalMinutes * 308 / 1440;
+        marker.ToolTip = "Сейчас " + now.ToString("HH:mm");
+        Get<TextBlock>("ClockLabel").Text = "Сейчас " + now.ToString("HH:mm");
     }
 
     static void DrawCurve(Canvas canvas, Schedule plan)

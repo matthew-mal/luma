@@ -24,7 +24,8 @@ partial class Luma
     {
         preferences = Preferences.Load(configPath);
         RenderPresets();
-        keys = new Hotkeys(win, HotkeyPressed);
+        RenderPanel();
+        keys = new Hotkeys(win, HotkeyPressed, ApplyProfile);
         RegisterKeys();
     }
 
@@ -47,6 +48,8 @@ partial class Luma
                 LoadScheduleEditor(new Schedule());
                 Notice(null);
             }
+            else if (activeTab == "Panel") ShowPanelOptions(new Preferences());
+            else if (activeTab == "Profile") { drafts.Clear(); EditProfile(null); }
             else ShowGeneral(new Preferences());
         });
         On("Brighter", () => Capture("Brighter"));
@@ -132,6 +135,9 @@ partial class Luma
         capture = name;
         Get<Button>("Brighter").Content = name == "Brighter" ? "Нажмите клавиши…" : Hotkeys.Describe(brighter);
         Get<Button>("Dimmer").Content = name == "Dimmer" ? "Нажмите клавиши…" : Hotkeys.Describe(dimmer);
+        if (draft != null)
+            Get<Button>("ProfileKey").Content = name == "ProfileKey" ? "Нажмите клавиши…" :
+                draft.Key == 0 ? "Назначить клавиши" : Hotkeys.Describe(draft.Key);
         Notice(name == null ? null : "Нажмите Ctrl или Alt вместе с клавишей. Esc отменяет ввод.");
     }
 
@@ -150,6 +156,7 @@ partial class Luma
             return true;
         }
         if (capture == "Brighter") brighter = value;
+        else if (capture == "ProfileKey" && draft != null) draft.Key = value;
         else dimmer = value;
         Capture(null);
         return true;
@@ -180,6 +187,9 @@ partial class Luma
         Get<Button>("Settings").Foreground = Paint("#FFCB6D");
         Get<Button>("Refresh").Visibility = Visibility.Collapsed;
         ShowGeneral(preferences);
+        ShowPanelOptions(preferences);
+        drafts = preferences.Profiles.ConvertAll(p => p.Copy());
+        EditProfile(drafts.Count == 0 ? null : drafts[0]);
         LoadScheduleEditor(preferences.Plan);
         SelectTab(false);
         var startup = Get<CheckBox>("StartAtLogin");
@@ -244,10 +254,12 @@ partial class Luma
             Notice("Для двух действий нужны разные сочетания.");
             return;
         }
+        ReadPanelOptions(options);
+        if (!ReadProfiles(options)) return;
         if (keys != null)
         {
             string conflict = keys.Apply(options);
-            if (conflict != null) { SelectTab(false); Notice("Сочетание " + conflict + " занято. Выберите другое."); return; }
+            if (conflict != null) { OpenTab(options.Profiles.Exists(p => p.Key != 0 && Hotkeys.Describe(p.Key) == conflict) ? "Profile" : "General"); Notice("Сочетание " + conflict + " занято. Выберите другое."); return; }
             keys.Clear();
         }
         var startup = Get<CheckBox>("StartAtLogin");
@@ -272,6 +284,7 @@ partial class Luma
         preferences = options;
         if (planChanged) RestartSchedule();
         RenderPresets();
+        RenderPanel();
         CloseSettings();
     }
 }

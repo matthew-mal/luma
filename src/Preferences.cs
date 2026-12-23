@@ -1,9 +1,18 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using System.Xml.Linq;
 
 sealed class Preferences
 {
+    public List<Profile> Profiles = new List<Profile>();
+    public bool Wheel = true, Indicator = true;
+    public int WheelStep = 2, Position, Hidden;
+    public const int Presets = 1, ProfileBar = 2, Colors = 4, Frequency = 8, Language = 16, Clock = 32;
+
+    public bool Visible(int section) { return (Hidden & section) == 0; }
+
     public Schedule Plan = new Schedule();
     public readonly int[] Levels = { 20, 48, 80 };
     public bool AutoHide = true;
@@ -35,9 +44,29 @@ sealed class Preferences
                 p.Brighter = up;
                 p.Dimmer = down;
             }
+            var view = xml.Element("panel");
+            if (view != null)
+            {
+                p.Wheel = (string)view.Attribute("wheel") != "false";
+                p.Indicator = (string)view.Attribute("indicator") != "false";
+                p.Position = Number(view, "position", 0, 2, 0);
+                p.Hidden = Number(view, "hidden", 0, 63, 0);
+                p.WheelStep = Number(view, "step", 1, 10, 2);
+            }
+            foreach (var item in xml.Elements("profile").Take(Profile.Limit))
+            {
+                var profile = Profile.Read(item);
+                if (profile != null) p.Profiles.Add(profile);
+            }
             return p;
         }
         catch (Exception) { return new Preferences(); }
+    }
+
+    static int Number(XElement node, string key, int min, int max, int fallback)
+    {
+        int n;
+        return int.TryParse((string)node.Attribute(key), out n) && n >= min && n <= max ? n : fallback;
     }
 
     public void Save(string path)
@@ -47,6 +76,9 @@ sealed class Preferences
             new XAttribute("up", Brighter), new XAttribute("down", Dimmer));
         for (int i = 0; i < Levels.Length; i++) xml.Add(new XAttribute("preset" + i, Levels[i]));
         xml.Add(Plan.ToXml());
+        xml.Add(new XElement("panel", new XAttribute("wheel", Wheel), new XAttribute("step", WheelStep),
+            new XAttribute("indicator", Indicator), new XAttribute("position", Position), new XAttribute("hidden", Hidden)));
+        xml.Add(Profiles.Select(p => p.ToXml()));
         string folder = Path.GetDirectoryName(path);
         Directory.CreateDirectory(folder);
         string temp = Path.Combine(folder, Path.GetRandomFileName());
