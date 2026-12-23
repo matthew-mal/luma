@@ -40,7 +40,15 @@ partial class Luma
         On("Settings", ToggleSettings);
         On("CancelSettings", CloseSettings);
         On("SaveSettings", SaveSettings);
-        On("Defaults", delegate { ShowPreferences(new Preferences()); });
+        On("Defaults", delegate
+        {
+            if (Get<StackPanel>("ScheduleOptions").Visibility == Visibility.Visible)
+            {
+                LoadScheduleEditor(new Schedule());
+                Notice(null);
+            }
+            else ShowGeneral(new Preferences());
+        });
         On("Brighter", () => Capture("Brighter"));
         On("Dimmer", () => Capture("Dimmer"));
         Get<CheckBox>("UseKeys").Checked += delegate { ShowKeyOptions(true); };
@@ -66,7 +74,11 @@ partial class Luma
             row.Children.Add(number);
             Get<StackPanel>("Levels").Children.Add(row);
             levelEditors[i] = slider;
-            On(buttonNames[i], () => light.Value = preferences.Levels[index]);
+            On(buttonNames[i], delegate
+            {
+                PauseSchedule();
+                light.Value = preferences.Levels[index];
+            });
         }
         RenderPresets();
         win.Deactivated += delegate
@@ -143,7 +155,7 @@ partial class Luma
         return true;
     }
 
-    void ShowPreferences(Preferences options)
+    void ShowGeneral(Preferences options)
     {
         brighter = options.Brighter;
         dimmer = options.Dimmer;
@@ -167,7 +179,9 @@ partial class Luma
         Get<ScrollViewer>("PreferencesPage").Visibility = Visibility.Visible;
         Get<Button>("Settings").Foreground = Paint("#FFCB6D");
         Get<Button>("Refresh").Visibility = Visibility.Collapsed;
-        ShowPreferences(preferences);
+        ShowGeneral(preferences);
+        LoadScheduleEditor(preferences.Plan);
+        SelectTab(false);
         var startup = Get<CheckBox>("StartAtLogin");
         startup.IsEnabled = true;
         if (keyConflict != null) Notice("Сочетание " + keyConflict + " занято. Выберите другое.");
@@ -211,6 +225,14 @@ partial class Luma
     {
         Capture(null);
         var options = ReadEditors();
+        try { options.Plan = ReadScheduleEditor(); }
+        catch (ArgumentException e)
+        {
+            SelectTab(true);
+            Notice(e.Message);
+            Get<ScrollViewer>("PreferencesPage").ScrollToBottom();
+            return;
+        }
         if (options.Brighter == options.Dimmer && !options.KeysEnabled)
         {
             options.Brighter = preferences.Brighter;
@@ -218,13 +240,14 @@ partial class Luma
         }
         if (options.Brighter == options.Dimmer)
         {
+            SelectTab(false);
             Notice("Для двух действий нужны разные сочетания.");
             return;
         }
         if (keys != null)
         {
             string conflict = keys.Apply(options);
-            if (conflict != null) { Notice("Сочетание " + conflict + " занято. Выберите другое."); return; }
+            if (conflict != null) { SelectTab(false); Notice("Сочетание " + conflict + " занято. Выберите другое."); return; }
             keys.Clear();
         }
         var startup = Get<CheckBox>("StartAtLogin");
@@ -245,7 +268,9 @@ partial class Luma
             Notice("Не удалось сохранить настройки. " + e.Message);
             return;
         }
+        bool planChanged = !preferences.Plan.SameAs(options.Plan);
         preferences = options;
+        if (planChanged) RestartSchedule();
         RenderPresets();
         CloseSettings();
     }

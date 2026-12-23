@@ -12,6 +12,7 @@ partial class Luma
     void HotkeyPressed(int direction)
     {
         if (editing || installing || trial != 0 || !preferences.KeysEnabled) return;
+        PauseSchedule();
         int step = direction * preferences.Step;
         if (pending.ContainsKey(Panel.Brightness))
         {

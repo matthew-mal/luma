@@ -4,6 +4,7 @@ using System.Xml.Linq;
 
 sealed class Preferences
 {
+    public Schedule Plan = new Schedule();
     public readonly int[] Levels = { 20, 48, 80 };
     public bool AutoHide = true;
     public bool KeysEnabled = true;
@@ -18,6 +19,7 @@ sealed class Preferences
         {
             var xml = XElement.Load(path);
             var p = new Preferences();
+            p.Plan = Schedule.FromXml(xml.Element("schedule"));
             for (int i = 0; i < p.Levels.Length; i++)
             {
                 int n = (int)xml.Attribute("preset" + i);
@@ -44,6 +46,7 @@ sealed class Preferences
             new XAttribute("hotkeys", KeysEnabled), new XAttribute("step", Step),
             new XAttribute("up", Brighter), new XAttribute("down", Dimmer));
         for (int i = 0; i < Levels.Length; i++) xml.Add(new XAttribute("preset" + i, Levels[i]));
+        xml.Add(Plan.ToXml());
         string folder = Path.GetDirectoryName(path);
         Directory.CreateDirectory(folder);
         string temp = Path.Combine(folder, Path.GetRandomFileName());

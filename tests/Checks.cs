@@ -181,6 +181,7 @@ static class Checks
 
         string root = Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
         Assert(Luma.CheckSettings(root), "Settings and shortcut persistence");
+        Luma.CheckSchedule(root);
         Assert(Hotkeys.Valid(Hotkeys.Chord(3, 0x21)) && !Hotkeys.Valid(0x21) &&
             !Hotkeys.Valid(Hotkeys.Chord(3, 0x7b)), "Invalid shortcut validation");
         string app = Path.Combine(root, "App");
@@ -200,6 +201,6 @@ static class Checks
         File.Delete(Path.Combine(programs, "Luma.lnk"));
         foreach (string dir in new[] { app, programs, startup, root })
             Directory.Delete(dir);
-        Console.WriteLine("OK: preferences, hotkeys, auto-hide, presets, languages, XAML, install, startup, releases, SHA-256, swap, rollback");
+        Console.WriteLine("OK: schedule, fades, pause, recovery, preferences, hotkeys, auto-hide, presets, languages, XAML, install, startup, releases, SHA-256, swap, rollback");
     }
 }

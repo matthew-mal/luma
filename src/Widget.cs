@@ -110,6 +110,8 @@ partial class Luma
         light.PreviewMouseWheel += AdjustBrightness;
         Get<Grid>("BrightnessRow").PreviewMouseWheel += AdjustBrightness;
         SetupSettings();
+        SetupAutomation();
+        SetupScheduleEditor();
         Option(4, "Тёплый");
         Option(5, "Норма");
         Option(8, "Холодный");
@@ -287,7 +289,11 @@ partial class Luma
     // Coalesce slider movement while one DDC/CI command is in flight.
     void Queue(byte id, int v)
     {
-        if (id == Panel.Brightness) brightnessDelta = 0;
+        if (id == Panel.Brightness)
+        {
+            PauseSchedule();
+            brightnessDelta = 0;
+        }
         pending[id] = v;
         Get<Button>("Hz").IsEnabled = false;
         if (!timer.IsEnabled)
@@ -296,7 +302,7 @@ partial class Luma
 
     async void Flush()
     {
-        if (busy) { if (brightnessDelta != 0) timer.Start(); return; }
+        if (busy) { if (brightnessDelta != 0 || pending.Count != 0) timer.Start(); return; }
         if (pending.Count == 0 && brightnessDelta == 0) return;
         busy = true;
         Status("Применение…");

@@ -124,6 +124,11 @@
       <ScrollViewer Name="PreferencesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
        <StackPanel>
         <TextBlock Text="Настройки Luma" FontWeight="SemiBold" FontSize="20" Margin="0,16,0,9"/>
+        <UniformGrid Rows="1" Margin="-3,2,-3,9">
+          <Button Name="GeneralTab" Content="Основные"/>
+          <Button Name="ScheduleTab" Content="Расписание"/>
+        </UniformGrid>
+        <StackPanel Name="GeneralOptions">
         <CheckBox Name="StartAtLogin" Content="Запускать в трее вместе с Windows"/>
         <CheckBox Name="AutoHide" Content="Скрывать при клике вне панели"/>
         <TextBlock Text="Закреплённая панель остаётся на экране." Foreground="#AFB9CC" FontSize="12"/>
@@ -150,9 +155,37 @@
         <Border Background="#343A47" Height="1" Margin="0,13,0,12"/>
         <TextBlock Text="Пресеты яркости" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,6"/>
         <StackPanel Name="Levels"/>
+        </StackPanel>
+        <StackPanel Name="ScheduleOptions" Visibility="Collapsed">
+          <CheckBox Name="UseSchedule" Content="Автояркость по времени" FontSize="16" FontWeight="SemiBold"/>
+          <Border Background="#222833" CornerRadius="10" Margin="0,7,0,9" Padding="12,10,12,7">
+            <StackPanel>
+              <Viewbox Stretch="Fill" Height="65">
+                <Canvas Name="Curve" Width="308" Height="65" ClipToBounds="True"/>
+              </Viewbox>
+              <Grid TextBlock.FontSize="11" TextBlock.Foreground="#B9C2D3" Margin="0,4,0,0">
+                <TextBlock Text="00"/>
+                <TextBlock Text="06" Margin="67,0,0,0"/>
+                <TextBlock Text="12" HorizontalAlignment="Center"/>
+                <TextBlock Text="18" HorizontalAlignment="Right" Margin="0,0,67,0"/>
+                <TextBlock Text="24" HorizontalAlignment="Right"/>
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Grid Margin="0,0,0,7">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="79"/><ColumnDefinition Width="*"/><ColumnDefinition Width="62"/></Grid.ColumnDefinitions>
+            <TextBlock Text="Переход" VerticalAlignment="Center"/>
+            <Slider Name="FadeMinutes" Grid.Column="1" Minimum="0" Maximum="60" AutomationProperties.Name="Длительность перехода в минутах"/>
+            <TextBlock Name="FadeValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#BDD0FF"/>
+          </Grid>
+          <TextBlock Text="В указанное время начинается переход к новой яркости. Время местное, формат ЧЧ:ММ." TextWrapping="Wrap" FontSize="12" Foreground="#B6BFCE" Margin="0,0,0,8"/>
+          <StackPanel Name="ScheduleRows"/>
+          <Button Name="AddPoint" Content="+ Добавить время" Margin="0,6,0,0" Foreground="#BDD0FF"/>
+          <TextBlock Name="PlanHint" FontSize="12" Foreground="#B6BFCE" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        </StackPanel>
         <TextBlock Name="SettingsNotice" FontSize="13" TextWrapping="Wrap" Foreground="#FFD18A" Margin="0,8,0,0" Visibility="Collapsed"/>
         <UniformGrid Rows="1" Margin="-3,15,-3,2">
-          <Button Name="Defaults" Content="Сбросить" ToolTip="Вернуть исходные пресеты и настройки, кроме автозапуска"/>
+          <Button Name="Defaults" Content="Сбросить" ToolTip="Сбросить текущую вкладку, не меняя автозапуск"/>
           <Button Name="CancelSettings" Content="Отмена"/>
           <Button Name="SaveSettings" Content="Сохранить" FontWeight="SemiBold" Background="#AFC4FF" Foreground="#142449"/>
         </UniformGrid>
@@ -174,6 +207,13 @@
           <Button Name="Usual" Content="Обычно  48%" />
           <Button Name="Day" Content="День  80%" />
         </UniformGrid>
+        <Grid Name="ScheduleStatus" Visibility="Collapsed" Margin="0,12,0,0">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE823;" Foreground="#AFC4FF" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Name="ScheduleLabel" Foreground="#CFD9F0" FontSize="13"/>
+          </StackPanel>
+          <Button Name="ScheduleAction" HorizontalAlignment="Right" Margin="0" MinWidth="84" Height="28" FontSize="13" Foreground="#BDD0FF"/>
+        </Grid>
         <Border Height="1" Background="#343A47" Margin="0,17,0,13" />
         <TextBlock Text="Цветовая температура" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
         <UniformGrid Name="Colors" Rows="1" Margin="-3,0" />
