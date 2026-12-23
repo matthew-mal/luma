@@ -184,6 +184,7 @@ static class Checks
         Luma.CheckSchedule(root);
         Luma.CheckFeatures(root);
         Luma.CheckAutomation(root);
+        Luma.CheckSmart(root);
         Luma.CheckAppearance(root);
         Assert(Hotkeys.Valid(Hotkeys.Chord(3, 0x21)) && !Hotkeys.Valid(0x21) &&
             !Hotkeys.Valid(Hotkeys.Chord(3, 0x7b)), "Invalid shortcut validation");
@@ -204,6 +205,6 @@ static class Checks
         File.Delete(Path.Combine(programs, "Luma.lnk"));
         foreach (string dir in new[] { app, programs, startup, root })
             Directory.Delete(dir);
-        Console.WriteLine("OK: themes, preview, panel modes, order, mouse, tray icons, legacy XML, app rules, restoration, night, weekly schedule, colors, import, backups, profiles, tray wheel, indicator, layout, release notes, reconnect, schedule, fades, pause, recovery, preferences, hotkeys, auto-hide, presets, languages, XAML, install, startup, releases, SHA-256, swap, rollback");
+        Console.WriteLine("OK: solar, idle, fullscreen, timed profiles, rollback settings, themes, preview, panel modes, order, mouse, tray icons, legacy XML, app rules, restoration, night, weekly schedule, colors, import, backups, profiles, tray wheel, indicator, layout, release notes, reconnect, schedule, fades, pause, recovery, preferences, hotkeys, auto-hide, presets, languages, XAML, install, startup, releases, SHA-256, swap, rollback");
     }
 }

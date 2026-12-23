@@ -35,7 +35,7 @@ static class UpdateInstaller
         }
     }
 
-    public static void Install(byte[] data, Version expected, bool hidden)
+    public static void Install(byte[] data, Version expected, bool hidden, bool rollback = false)
     {
         string id = Guid.NewGuid().ToString("N");
         string target = Executable;
@@ -48,7 +48,8 @@ static class UpdateInstaller
                 using (var output = new FileStream(staged, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     output.Write(data, 0, data.Length);
                 var metadata = AssemblyName.GetAssemblyName(staged);
-                if (metadata.Name != "Luma" || metadata.Version != expected || expected <= Releases.Installed)
+                if (metadata.Name != "Luma" || metadata.Version != expected ||
+                    (rollback ? expected >= Releases.Installed : expected <= Releases.Installed))
                     throw new InvalidDataException("Версия файла не совпадает с релизом.");
 
                 Swap(target, staged, backup, delegate

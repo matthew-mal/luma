@@ -184,13 +184,17 @@
         <Grid Name="ScheduleStatus" Visibility="Collapsed" Margin="0,12,0,0">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE823;" Foreground="{DynamicResource CAFC4FF}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBlock Name="ScheduleLabel" Foreground="{DynamicResource CCFD9F0}" FontSize="13"/>
+            <StackPanel Width="206">
+            <TextBlock Name="ScheduleLabel" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CCFD9F0}" FontSize="13"/>
+            <TextBlock Name="NextInfo" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CBBC6DA}"/>
+            </StackPanel>
           </StackPanel>
           <Button Name="ScheduleAction" HorizontalAlignment="Right" Margin="0" MinWidth="84" Height="28" FontSize="13" Foreground="{DynamicResource CBDD0FF}"/>
         </Grid>
         <StackPanel Name="ProfileBar" Visibility="Collapsed">
           <Grid Margin="0,10,0,2">
             <TextBlock Text="Профили" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16"/>
+            <Button Name="Timed" Content="На время" HorizontalAlignment="Right" Height="26" FontSize="12" Margin="0,0,89,0" Width="81"/>
             <Button Name="EditProfiles" Content="Изменить" HorizontalAlignment="Right" Height="26" FontSize="12" Foreground="{DynamicResource CBDD0FF}" Margin="0" Width="83"/>
           </Grid>
           <UniformGrid Name="ProfileButtons" Columns="2" Margin="-3,0"/>

@@ -19,7 +19,8 @@ partial class Luma
         scheduleTimer.Tick += async delegate { await ScheduleTick(DateTime.Now, ReadScheduled, WriteScheduled); };
         On("ScheduleAction", delegate
         {
-            if (activeRule != null) DismissRule();
+            if (activeRule != null || hold != null) DismissRule();
+            else if (nightOn) ChangeTemporary(null, false);
             else if (pausedUntil > DateTime.Now || retryAt > DateTime.Now)
                 RestartSchedule();
             else TogglePicker(Picker.Pause);
@@ -60,26 +61,46 @@ partial class Luma
         var plan = preferences.Plan;
         RenderMode();
         var panel = Get<Grid>("ScheduleStatus");
-        panel.Visibility = CurrentLook.Mode == 0 && (activeRule != null || plan.Enabled && (CurrentHidden & Preferences.Clock) == 0) ?
-            Visibility.Visible : Visibility.Collapsed;
-        if (!plan.Enabled && activeRule == null) return;
+        bool details = editing ? Get<CheckBox>("SmartStatus").IsChecked == true : preferences.Extra.Status;
+        panel.Visibility = CurrentLook.Mode == 0 && (CurrentHidden & Preferences.Clock) == 0 &&
+            (temporary != null || plan.Enabled || beforeIdle >= 0) ? Visibility.Visible : Visibility.Collapsed;
         bool paused = pausedUntil > now, failed = retryAt > now;
-        var next = plan.Current(plan.Next(now));
         var label = Get<TextBlock>("ScheduleLabel");
-        label.Text = activeRule != null && !plan.Enabled ? "Автопрофиль" :
-            temporary != null ? "Пауза · " + (nightOn ? "ночной режим" : "автопрофиль") :
+        var info = Get<TextBlock>("NextInfo");
+        string more = "";
+        bool changing = fade != null && lastScheduled != fade.Target;
+        if (plan.Enabled && !failed && !paused && temporary == null && beforeIdle < 0)
+        {
+            var when = plan.Next(now);
+            var next = plan.Current(when);
+            more = (when.Date > now.Date ? "Завтра " : "Далее ") + next.Time + "  →  " + next.Level + "%";
+            int duration = (int)(plan.End(when) - when).TotalMinutes;
+            if (duration > 0) more += " за " + duration + " мин";
+            if (plan.Location != null) more += "\n" + plan.Location.Summary(now);
+        }
+        label.Text = beforeIdle >= 0 ? "Затемнение при простое" :
+            hold != null ? "Таймер · " + activeOverride.Name :
+            nightOn ? "Ночной режим" :
+            activeRule != null ? "Автопрофиль · " + activeRule.Target.Name :
             paused ? "Пауза до " + pausedUntil.ToString("HH:mm") :
             failed ? "Нет ответа от монитора" :
-            fade != null && lastScheduled != fade.Target ? "Переход к " + fade.Target + "%" :
-            "Далее в " + next.Time + "  ·  " + next.Level + "%";
-        ShowSection("ScheduleAction", !nightOn);
-        Get<Button>("ScheduleAction").Content = activeRule != null ? "Вернуть" : paused ? "Возобновить" : failed ? "Повторить" : "Пауза  ▾";
+            !plan.Enabled ? "Расписание выключено" :
+            changing ? "Переход к " + fade.Target + "%" :
+            details ? "Расписание активно" : more.Split('\n')[0];
+        if (hold != null) more = hold.Label(now);
+        else if (activeRule != null) more = Reason();
+        info.Text = more;
+        info.ToolTip = more;
+        label.ToolTip = label.Text;
+        info.Visibility = details && more != "" ? Visibility.Visible : Visibility.Collapsed;
+        ShowSection("ScheduleAction", beforeIdle < 0 && (temporary != null || plan.Enabled));
+        Get<Button>("ScheduleAction").Content = temporary != null ? "Вернуть" : paused ? "Возобновить" : failed ? "Повторить" : "Пауза  ▾";
     }
 
     async Task ScheduleTick(DateTime now, Func<Task<int>> read, Func<int, Task<int>> write)
     {
         var plan = preferences.Plan;
-        if (!plan.Enabled || closing || temporary != null || installing || trial != 0 || busy || brightnessDelta != 0 ||
+        if (!plan.Enabled || beforeIdle >= 0 || closing || temporary != null || installing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count != 0 || light.IsMouseCaptureWithin) return;
         if (now < pausedUntil || now < retryAt) return;
         pausedUntil = retryAt = DateTime.MinValue;

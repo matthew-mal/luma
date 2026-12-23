@@ -19,16 +19,16 @@ partial class Luma
         get { return editing && lookDraft != null ? sections.Where(s => s.Value.IsChecked != true).Sum(s => s.Key) : preferences.Hidden; }
     }
 
-    static readonly string[] pages = { "General", "Look", "Panel", "Tray", "Keys", "Profile", "Rule", "Schedule", "Alerts", "Files", "About" };
-    static readonly string[] pageLabels = { "Основные", "Оформление", "Панель", "Трей и мышь", "Горячие клавиши", "Профили", "Автоматизация", "Расписание", "Уведомления", "Копии и импорт", "О программе" };
+    static readonly string[] pages = { "General", "Look", "Panel", "Tray", "Keys", "Profile", "Rule", "Schedule", "Idle", "Alerts", "Health", "Versions", "Files", "About" };
+    static readonly string[] pageLabels = { "Основные", "Оформление", "Панель", "Трей и мышь", "Горячие клавиши", "Профили", "Автоматизация", "Расписание", "Бездействие", "Уведомления", "Диагностика", "Обновления", "Копии и импорт", "О программе" };
     static readonly string[] keywords = {
         "автозагрузка запуск положение курсор края закрепить поверх скрывать задержка пресеты яркости",
         "темы цвет прозрачность стекло acrylic тень анимации акцент ползунок hex палитра светлая тёмная oled",
         "компактный режим размер минимальный порядок скрыть язык частота герцовка",
         "мышь колесико колёсико клик действия значок иконка процент",
         "клавиатура сочетание шаг ярче темнее", "игры монитор герцовка цвет температура",
-        "приложения ночной режим правила exe задержка", "график автояркость дни неделя будни переход температура",
-        "индикатор osd положение уведомления", "резерв экспорт xml восстановить", "версия обновления github"
+        "приложения ночной режим правила exe задержка игры полный экран исключения", "график автояркость дни неделя будни переход температура восход закат город солнце", "простой затемнение игры видео исключения",
+        "индикатор osd положение уведомления размер", "монитор отчёт подключение ddc ошибки", "github версия откат история проверка", "резерв экспорт xml восстановить", "версия обновления github"
     };
 
     void SetupPersonalization()
@@ -49,7 +49,7 @@ partial class Luma
             if (e.LeftButton == MouseButtonState.Pressed) settings.DragMove();
         };
         On("CloseEditor", CloseSettings);
-        foreach (var name in new[] { "Look", "Keys", "Alerts", "Tray", "About" })
+        foreach (var name in new[] { "Look", "Keys", "Idle", "Alerts", "Health", "Versions", "Tray", "About" })
             On(name + "Tab", () => OpenTab(name));
         var search = Get<TextBox>("Search");
         search.TextChanged += delegate
@@ -178,7 +178,9 @@ partial class Luma
         {
             case "Rule": LoadRules(defaults); break;
             case "Profile": drafts.Clear(); EditProfile(null); break;
+            case "Idle": LoadIdle(defaults.Extra); break;
             case "Panel":
+                Get<CheckBox>("SmartStatus").IsChecked = true;
                 lookDraft.Mode = 0;
                 lookDraft.Order = a.Order;
                 foreach (var pair in sections) pair.Value.IsChecked = true;
@@ -198,7 +200,9 @@ partial class Luma
                 lookDraft.Icon = 0;
                 lookDraft.Bindings = a.Bindings;
                 break;
+            case "Versions": UpdateIntervals(12); break;
             case "Alerts":
+                LoadOverlay(defaults.Extra);
                 Get<CheckBox>("Indicator").IsChecked = Get<CheckBox>("NotifyProfiles").IsChecked =
                     Get<CheckBox>("NotifyReturn").IsChecked = true;
                 SelectPosition(0);
@@ -302,6 +306,7 @@ partial class Luma
         Choices("Icons", Appearance.Icons, lookDraft.Icon, n => lookDraft.Icon = n);
         RenderSwatches();
         LayoutPanel(lookDraft, CurrentHidden);
+        ShowScheduleState(DateTime.Now);
         ShowSection("GlassHint", lookDraft.Glass);
         Get<TextBlock>("GlassHint").Text = lookDraft.Glass ?
             "Размытие применяется к окну виджета при поддержке Windows. Для эффекта уменьшите плотность фона." : "";

@@ -111,6 +111,7 @@ partial class Luma
         SetupPersonalization();
         SetupLayout();
         SetupMotion();
+        SetupExtras();
         Enable(false);
     }
 
@@ -163,6 +164,7 @@ partial class Luma
 
     void Status(string message, string error = null)
     {
+        if (error != null) LogEvent("Ошибка · " + message);
         Get<TextBlock>("State").Text = message;
         Get<System.Windows.Shapes.Ellipse>("Dot").Fill = Paint(error != null ? "#FFAF70" : busy ? "#FFCB6D" : "#72DBB8");
         var e = Get<TextBlock>("Error");
@@ -247,6 +249,8 @@ partial class Luma
                 Apply(p.Key, p.Value);
             busy = false;
             Enable(true);
+            ddc = values[Panel.Brightness] >= 0 || color >= 0 || language >= 0;
+            LogEvent(ddc ? "Параметры монитора прочитаны" : "Нет ответа DDC/CI");
             if (values[Panel.Brightness] < 0) ScheduleReconnect();
             else ConnectionReady();
             if (editing && draft != null) ProfileOptions();
@@ -260,9 +264,11 @@ partial class Luma
             rates = null;
             ShowRates();
             ScheduleReconnect();
+            ddc = false;
             Status("Нет связи", e.Message);
         }
         refreshWhenIdle = false;
+        if (editing && activeTab == "Health") ShowReport();
     }
 
     Dictionary<byte, int> Snapshot()
@@ -293,6 +299,7 @@ partial class Luma
         if (id == Panel.Brightness || id == Panel.ColorPreset) ClearManual();
         if (id == Panel.Brightness)
         {
+            if (beforeIdle >= 0) CancelIdle();
             PauseSchedule();
             brightnessDelta = 0;
         }
@@ -331,6 +338,9 @@ partial class Luma
                 if (!pending.ContainsKey(p.Key))
                 {
                     Apply(p.Key, result);
+                    if (p.Key == Panel.ColorPreset && result == p.Value && queuedProfile == null)
+                        NotifyDetail("Цветовая температура", colors.ContainsKey(result) ? colors[result].Content.ToString() : Connected());
+                    else LogEvent(p.Key == Panel.Brightness ? "Яркость · " + result + "%" : "Изменение параметра монитора");
                     if (result != p.Value)
                         error = p.Key == Panel.OsdLanguage ? "Монитор не подтвердил выбранный язык." : "Монитор не подтвердил значение. Проверьте HDR и режим изображения.";
                 }
@@ -356,7 +366,7 @@ partial class Luma
         if (showIndicator && error == null && Get<TextBlock>("LightValue").Text.EndsWith("%"))
             ShowIndicator((int)light.Value, preferences.Position);
         showIndicator = false;
-        if (error != null && !win.IsVisible && tray != null)
+        if (error != null && !win.IsVisible && tray != null && !Quiet)
             tray.ShowBalloonTip(3000, "Luma", error, System.Windows.Forms.ToolTipIcon.Warning);
         Status(error == null ? Connected() : "Проверьте монитор", error);
         if (refreshWhenIdle && win.IsVisible) Refresh();

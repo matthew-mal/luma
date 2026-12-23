@@ -17,7 +17,7 @@ partial class Luma
         Section(Preferences.Brightness, "Яркость");
         Section(Preferences.Presets, "Пресеты яркости");
         Section(Preferences.ProfileBar, "Сохранённые профили");
-        Section(Preferences.Clock, "Состояние расписания и пауза");
+        Section(Preferences.Clock, "Строка состояния и пауза");
         Section(Preferences.Colors, "Цветовая температура");
         Section(Preferences.Frequency, "Частота обновления");
         Section(Preferences.Language, "Язык меню монитора");
@@ -43,6 +43,7 @@ partial class Luma
     void SelectPosition(int position)
     {
         indicatorPosition = position;
+        if (editing) overlayX = overlayY = -1;
         var grid = Get<UniformGrid>("Positions");
         grid.Children.Clear();
         string[] labels = { "Снизу", "Сверху", "По центру" };

@@ -66,7 +66,7 @@ partial class Luma
         {
             bool visible = (id & hidden) == 0;
             if (id == Preferences.ProfileBar) visible &= preferences.Profiles.Count > 0;
-            if (id == Preferences.Clock) visible = activeRule != null || visible && preferences.Plan.Enabled;
+            if (id == Preferences.Clock) visible &= temporary != null || preferences.Plan.Enabled || beforeIdle >= 0;
             if (compact)
                 visible = id == Preferences.Brightness || visible && (id == Preferences.ProfileBar ||
                     id == Preferences.Presets && (preferences.Profiles.Count == 0 || (hidden & Preferences.ProfileBar) != 0));

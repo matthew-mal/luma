@@ -218,6 +218,7 @@ partial class Luma
         if (saved)
         {
             RememberMode(rates.Resolution, target);
+            if (profile == null) NotifyDetail("Частота обновления", target + " Гц");
             if (temporary != null && activeOverride != null)
             {
                 temporary.Hz = target;

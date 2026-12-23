@@ -10,7 +10,7 @@ partial class Luma
 {
     readonly DispatcherTimer desktopTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
     DateTime reconnectAt = DateTime.MaxValue;
-    int delay = 2;
+    int delay = 2, lastStatusMinute = -1;
     HwndSource desktop;
     TrayWheel wheel;
 
@@ -73,7 +73,14 @@ partial class Luma
     void DesktopTick(DateTime now)
     {
         WatchSystemTheme();
+        CheckIdle(now);
+        PollHold(now);
         CheckRules(now);
+        if (hold != null || now.Minute != lastStatusMinute)
+        {
+            lastStatusMinute = now.Minute;
+            ShowScheduleState(now);
+        }
         if (editing && activeTab == "Schedule") MarkTime();
         if (now < reconnectAt || installing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count > 0 || light.IsMouseCaptureWithin) return;

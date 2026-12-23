@@ -34,7 +34,7 @@ partial class Luma
     void RegisterKeys()
     {
         keyConflict = keys.Apply(preferences);
-        if (keyConflict != null && tray != null)
+        if (keyConflict != null && tray != null && !Quiet)
             tray.ShowBalloonTip(4000, "Luma · Горячие клавиши", keyConflict + " занято. Выберите другое сочетание в настройках.", System.Windows.Forms.ToolTipIcon.Info);
     }
 
@@ -202,6 +202,7 @@ partial class Luma
 
     void CloseSettings()
     {
+        if (indicator != null && indicator.IsHitTestVisible) { fadeOut.Stop(); indicator.Hide(); }
         editing = false;
         capture = null;
         FinishEditor();
@@ -245,6 +246,8 @@ partial class Luma
         }
         ReadPanelOptions(options);
         if (!SaveLook(options)) return;
+        if (!ReadIdle(options.Extra)) return;
+        ReadExtras(options.Extra);
         if (!ReadProfiles(options) || !ReadRules(options)) return;
         if (keys != null)
         {
@@ -273,6 +276,7 @@ partial class Luma
         }
         bool planChanged = !preferences.Plan.SameAs(options.Plan);
         preferences = options;
+        ScheduleChecks(true);
         if (manualProfile != null)
             manualProfile = options.Profiles.Find(p => p.Name == manualProfile.Name && p.Color == manualProfile.Color &&
                 p.Hz == manualProfile.Hz && p.Brightness == manualProfile.Brightness);

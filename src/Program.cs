@@ -8,7 +8,7 @@ using Drawing = System.Drawing;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Luma")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 [assembly: AssemblyProduct("Luma")]
 partial class Luma
 {
@@ -86,9 +86,10 @@ partial class Luma
                 {
                     ready.Set();
                     ready.Dispose();
-                    UpdateInstaller.RemoveBackup(token);
+                    widget.RememberUpgrade(token);
                 }
-                widget.CheckUpdates(false);
+                widget.RecordLaunch();
+                if (widget.preferences.Extra.Hours > 0) widget.CheckUpdates(false);
             };
             return app.Run();
         }

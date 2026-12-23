@@ -6,6 +6,7 @@ using System.Xml.Linq;
 
 sealed class Preferences
 {
+    public Comfort Extra = new Comfort();
     public Appearance Look = new Appearance();
     public const int Activity = 64, Brightness = 128;
     public bool Automatic, NotifyProfiles = true, NotifyReturn = true;
@@ -52,6 +53,7 @@ sealed class Preferences
         var p = ReadXml(xml);
         var check = p.ToXml();
         // Compare with a normalized export so that malformed values cannot silently reset settings.
+        if (xml.Element("comfort") == null) check.Element("comfort").Remove();
         if (xml.Element("appearance") == null) check.Element("appearance").Remove();
         if (xml.Element("automation") == null) check.Element("automation").Remove();
         if (xml.Element("panel") == null) check.Element("panel").Remove();
@@ -107,20 +109,21 @@ sealed class Preferences
             foreach (var item in auto.Elements("rule").Take(AppRule.Limit))
             {
                 var target = p.Profiles.Find(x => x.Name == (string)item.Attribute("profile"));
-                int trigger = Number(item, "trigger", 0, 2, -1);
+                int trigger = Number(item, "trigger", 0, 3, -1);
                 if (target == null || trigger < 0) continue;
                 try
                 {
                     p.Rules.Add(new AppRule { App = AppRule.Normalize((string)item.Attribute("app")),
-                        Trigger = trigger, Target = target });
+                        Disabled = (string)item.Attribute("disabled") == "true", Trigger = trigger, Target = target });
                 }
                 catch (ArgumentException) { }
             }
         }
+        p.Extra = Comfort.Read(xml.Element("comfort"), p.Delay);
         return p;
     }
 
-    static int Number(XElement node, string key, int min, int max, int fallback)
+    internal static int Number(XElement node, string key, int min, int max, int fallback)
     {
         int n;
         return int.TryParse((string)node.Attribute(key), out n) && n >= min && n <= max ? n : fallback;
@@ -141,6 +144,7 @@ sealed class Preferences
             new XAttribute("night", NightLevel), NightProfile == null ? null : new XAttribute("profile", NightProfile.Name),
             Rules.Select(r => r.ToXml())));
         xml.Add(Look.ToXml());
+        xml.Add(Extra.Xml());
         return xml;
     }
 

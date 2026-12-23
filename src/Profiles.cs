@@ -173,11 +173,13 @@ partial class Luma
             int index = i;
             Profile p = preferences.Profiles[i];
             var button = Tile(p.Name, false, () => ApplyProfile(index));
+            button.MouseRightButtonUp += (sender,e) => { e.Handled = true; TimedMenu(button, p); };
             var hints = new List<string>();
             if (p.Brightness >= 0) hints.Add(p.Brightness + "%");
             if (p.Color > 0) hints.Add(colors[p.Color].Content.ToString());
             if (p.Hz > 0) hints.Add(p.Hz + " Гц");
             if (p.Key != 0) hints.Add(Hotkeys.Describe(p.Key));
+            hints.Add("ПКМ — на время");
             button.ToolTip = p.Name + "  ·  " + string.Join("  ·  ", hints);
             grid.Children.Add(button);
         }
@@ -243,6 +245,6 @@ partial class Luma
     {
         manualProfile = item;
         RenderMode();
-        if (preferences.NotifyProfiles) NotifyMode(item.Name, Reason());
+        if (preferences.NotifyProfiles) NotifyMode(item.Name, Reason() + ModeDetails(item));
     }
 }

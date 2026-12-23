@@ -38,6 +38,8 @@ partial class Luma
         EditProfile(drafts.Count == 0 ? null : drafts[0]);
         LoadScheduleEditor(options.Plan);
         LoadRules(options);
+        LoadIdle(options.Extra);
+        LoadExtras(options.Extra);
         EndLook();
     }
 

@@ -18,6 +18,13 @@ partial class Luma
     void ChangeBy(int step)
     {
         if (editing || installing || closing || changingMode || trial != 0 || step == 0) return;
+        if (beforeIdle >= 0)
+        {
+            int target = Math.Max(0, Math.Min(100, beforeIdle + step));
+            Queue(Panel.Brightness, target);
+            showIndicator = true;
+            return;
+        }
         ClearManual();
         PauseSchedule();
         showIndicator = true;

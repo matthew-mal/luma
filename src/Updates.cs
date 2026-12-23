@@ -83,21 +83,23 @@ partial class Luma
         if (checking || installing) return;
         updateTimer.Stop();
         checking = true;
+        if (editing && activeTab == "Versions") ShowVersions();
         RenderUpdates(null);
         string message = null;
         bool success = false;
         try
         {
             Version latest = await Releases.Latest();
-            bool notify = latest > Releases.Installed && latest != available;
-            available = latest > Releases.Installed ? latest : null;
+            bool notify = latest > Releases.Installed && latest != available && latest != skipped;
+            available = latest > Releases.Installed && (manual || latest != skipped) ? latest : null;
             if (available != null || !Get<Expander>("Changes").IsExpanded) ShowChanges(available);
             success = true;
             UpdateMessage(null);
-            if (notify && !win.IsVisible && tray != null)
+            if (notify && !win.IsVisible && tray != null && !Quiet)
                 tray.ShowBalloonTip(5000, "Доступна Luma " + latest.ToString(3),
                     "Откройте виджет или меню значка, чтобы обновиться.", Forms.ToolTipIcon.Info);
-            if (available == null) message = "Установлена последняя версия Luma";
+            if (latest > Releases.Installed && latest == skipped && !manual) message = "Выпуск пропущен";
+            else if (available == null) message = "Установлена последняя версия Luma";
         }
         catch (Exception)
         {
@@ -107,10 +109,11 @@ partial class Luma
         {
             checking = false;
             RenderUpdates(message);
-            updateTimer.Interval = success ? TimeSpan.FromHours(12) : TimeSpan.FromHours(1);
-            updateTimer.Start();
+            ScheduleChecks(success);
+            if (editing && activeTab == "Versions") ShowVersions();
         }
-        if (manual && message != null)
+        if (manual && editing) Notice(message ?? "Обновление доступно на главной панели.");
+        else if (manual && message != null)
         {
             if (win.IsVisible) UpdateMessage(message);
             else if (tray != null) tray.ShowBalloonTip(4000, "Luma", message, Forms.ToolTipIcon.Info);
@@ -143,6 +146,7 @@ partial class Luma
             byte[] data = await Releases.Download(target);
             bool hidden = !win.IsVisible;
             Backup("update");
+            if (beforeIdle >= 0) await RestoreIdle();
             if (temporary != null) await ReleaseTemporary();
             if (keys != null) keys.Clear();
             await Task.Run(() => UpdateInstaller.Install(data, target, hidden));
@@ -154,7 +158,7 @@ partial class Luma
             if (keys != null) RegisterKeys();
             Enable(true);
             RenderUpdates(null);
-            updateTimer.Start();
+            ScheduleChecks(false);
             if (!win.IsVisible) win.Show();
             UpdateMessage(ex is InvalidDataException ? ex.Message :
                 "Обновление не завершено. Проверьте подключение к GitHub и доступ к папке Luma.");

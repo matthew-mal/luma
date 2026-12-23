@@ -13,6 +13,12 @@ partial class Luma
 
     void SetupRules()
     {
+        On("Timed", () => TimedMenu(Get<Button>("Timed"), null));
+        On("PickIdle", delegate
+        {
+            var box = Get<TextBox>("KeepBright");
+            Processes(box, name => box.Text = (box.Text == "" ? "" : box.Text + ", ") + name + ".exe");
+        });
         On("RuleTab", () => OpenTab("Rule"));
         On("NightMode", () => ChangeTemporary(null, !nightOn));
         On("NewRule", delegate
@@ -31,12 +37,15 @@ partial class Luma
         ruleDrafts.Clear();
         Get<CheckBox>("AutoProfiles").IsChecked = options.Automatic;
         Get<Slider>("RuleDelay").Value = options.Delay;
+        Get<Slider>("ExitDelay").Value = options.Extra.ExitDelay;
+        Get<TextBox>("Exceptions").Text = options.Extra.Exceptions;
+        Get<CheckBox>("QuietGame").IsChecked = options.Extra.Quiet;
         Get<Slider>("NightLevel").Value = options.NightLevel;
         Get<CheckBox>("NotifyProfiles").IsChecked = options.NotifyProfiles;
         Get<CheckBox>("NotifyReturn").IsChecked = options.NotifyReturn;
         nightDraft = options.NightProfile == null ? null : drafts[options.Profiles.IndexOf(options.NightProfile)];
         foreach (var r in options.Rules)
-            ruleDrafts.Add(new AppRule { App = r.App + ".exe", Trigger = r.Trigger,
+            ruleDrafts.Add(new AppRule { App = r.App + ".exe", Disabled = r.Disabled, Trigger = r.Trigger,
                 Target = drafts[options.Profiles.IndexOf(r.Target)] });
         RenderRules();
     }
@@ -71,9 +80,19 @@ partial class Luma
             pick.Width = 58;
             DockPanel.SetDock(pick, Dock.Right);
             row.Children.Add(pick);
+            var running = Tile("Список", false, () => Processes(name, app => name.Text = app + ".exe"));
+            running.Width = 69;
+            DockPanel.SetDock(running, Dock.Right);
+            row.Children.Add(running);
+            bool any = rule.Trigger == AppRule.AnyFull;
+            name.Visibility = pick.Visibility = running.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+            if (any) row.Children.Add(new TextBlock { Text = "Любое полноэкранное окно", VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(name);
+            var enabled = new CheckBox { Content = "Правило включено", IsChecked = !rule.Disabled };
+            enabled.Click += delegate { rule.Disabled = enabled.IsChecked != true; };
+            box.Children.Add(enabled);
             box.Children.Add(row);
-            var triggers = new UniformGrid { Rows = 1, Margin = new Thickness(-3,4,-3,0) };
+            var triggers = new UniformGrid { Columns = 2, Margin = new Thickness(-3,4,-3,0) };
             for (int i = 0; i < AppRule.Labels.Length; i++)
             {
                 int index = i;
@@ -104,6 +123,8 @@ partial class Luma
     {
         options.Automatic = Get<CheckBox>("AutoProfiles").IsChecked == true;
         options.Delay = (int)Get<Slider>("RuleDelay").Value;
+        options.Extra.ExitDelay = (int)Get<Slider>("ExitDelay").Value;
+        options.Extra.Quiet = Get<CheckBox>("QuietGame").IsChecked == true;
         options.NightLevel = (int)Get<Slider>("NightLevel").Value;
         options.NotifyProfiles = Get<CheckBox>("NotifyProfiles").IsChecked == true;
         options.NotifyReturn = Get<CheckBox>("NotifyReturn").IsChecked == true;
@@ -111,12 +132,13 @@ partial class Luma
             options.NightProfile = options.Profiles[drafts.IndexOf(nightDraft)];
         try
         {
+            options.Extra.Exceptions = Comfort.Names(Get<TextBox>("Exceptions").Text);
             foreach (var r in ruleDrafts.Where(x => drafts.Contains(x.Target)))
             {
-                string app = AppRule.Normalize(r.App);
+                string app = r.Trigger == AppRule.AnyFull ? "fullscreen" : AppRule.Normalize(r.App);
                 if (options.Rules.Any(x => x.Trigger == r.Trigger && x.App.Equals(app, StringComparison.OrdinalIgnoreCase)))
                     throw new ArgumentException("Повтор правила для " + app + ".exe.");
-                options.Rules.Add(new AppRule { App = app, Trigger = r.Trigger, Target = options.Profiles[drafts.IndexOf(r.Target)] });
+                options.Rules.Add(new AppRule { App = app, Disabled = r.Disabled, Trigger = r.Trigger, Target = options.Profiles[drafts.IndexOf(r.Target)] });
             }
         }
         catch (ArgumentException ex)

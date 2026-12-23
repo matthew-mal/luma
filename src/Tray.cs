@@ -32,6 +32,8 @@ partial class Luma
                 ((Forms.ToolStripMenuItem)modes.DropDownItems[i]).Checked = preferences.Look.Mode == i;
         };
         menu.Items.Add(modes);
+        var endTimer = menu.Items.Add("Завершить временный профиль", null, delegate { if (hold != null) DismissRule(); });
+        menu.Opening += delegate { endTimer.Visible = hold != null; };
         menu.Items.Add("Ночной режим", null, delegate { ChangeTemporary(null, !nightOn); });
         menu.Items.Add(new Forms.ToolStripSeparator());
         singleClick.Interval = TimeSpan.FromMilliseconds(Forms.SystemInformation.DoubleClickTime);

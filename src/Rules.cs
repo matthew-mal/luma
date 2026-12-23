@@ -10,8 +10,9 @@ using System.Xml.Linq;
 sealed class AppRule
 {
     public const int Limit = 24;
-    public const int Running = 0, Active = 1, Fullscreen = 2;
-    public static readonly string[] Labels = { "Запущено", "В фокусе", "Весь экран" };
+    public const int Running = 0, Active = 1, Fullscreen = 2, AnyFull = 3;
+    public bool Disabled;
+    public static readonly string[] Labels = { "Запущено", "В фокусе", "Весь экран", "Любое на весь экран" };
     public string App;
     public int Trigger;
     public Profile Target;
@@ -29,11 +30,11 @@ sealed class AppRule
     public XElement ToXml()
     {
         return new XElement("rule", new XAttribute("app", App), new XAttribute("trigger", Trigger),
-            new XAttribute("profile", Target.Name));
+            new XAttribute("profile", Target.Name), Disabled ? new XAttribute("disabled", true) : null);
     }
 }
 
-// One observation per second, only when rules exist. No paths or window titles are collected.
+// Observe only while a feature needs process names. No paths or window titles are collected.
 sealed class AppObservation
 {
     public readonly HashSet<string> Running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -45,6 +46,21 @@ sealed class AppObservation
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out int id);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect bounds);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder buffer, int count);
+
+    public static bool IsFull()
+    {
+        var window = GetForegroundWindow();
+        Rect r;
+        if (window == IntPtr.Zero || !GetWindowRect(window, out r)) return false;
+        var name = new System.Text.StringBuilder(80);
+        GetClassName(window, name, name.Capacity);
+        if (name.ToString() == "Progman" || name.ToString() == "WorkerW") return false;
+        var area = Screen.FromHandle(window).Bounds;
+        return r.left <= area.Left && r.top <= area.Top && r.right >= area.Right && r.bottom >= area.Bottom;
+    }
 
     public static AppObservation Read()
     {
@@ -73,24 +89,26 @@ sealed class AppObservation
                 catch (System.ComponentModel.Win32Exception) { }
             }
         }
-        Rect r;
-        if (window != IntPtr.Zero && GetWindowRect(window, out r))
-        {
-            var area = Screen.FromHandle(window).Bounds;
-            result.Fullscreen = r.left <= area.Left && r.top <= area.Top &&
-                r.right >= area.Right && r.bottom >= area.Bottom;
-        }
+        result.Fullscreen = window == GetForegroundWindow() && IsFull();
         return result;
     }
 
-    public AppRule Match(List<AppRule> rules, AppRule previous)
+    public bool Game(string exceptions)
     {
-        if (OwnWindow && previous != null && rules.Contains(previous) && Running.Contains(previous.App))
-            return previous;
-        return rules.Where(r => r.Trigger == AppRule.Running ? Running.Contains(r.App) :
+        return !OwnWindow && Fullscreen && !string.IsNullOrEmpty(Foreground) &&
+            !Comfort.Contains("explorer.exe, ShellExperienceHost.exe, LockApp.exe, SearchHost.exe, StartMenuExperienceHost.exe", Foreground)
+            && !Comfort.Contains(exceptions, Foreground);
+    }
+
+    public AppRule Match(List<AppRule> rules, AppRule previous, string exceptions = "")
+    {
+        if (OwnWindow && previous != null && !previous.Disabled && rules.Contains(previous) &&
+            (previous.Trigger == AppRule.AnyFull || Running.Contains(previous.App))) return previous;
+        return rules.Where(r => !r.Disabled && (r.Trigger == AppRule.AnyFull ? Game(exceptions) :
+            r.Trigger == AppRule.Running ? Running.Contains(r.App) :
             string.Equals(r.App, Foreground, StringComparison.OrdinalIgnoreCase) &&
-            (r.Trigger != AppRule.Fullscreen || Fullscreen))
-            .OrderByDescending(r => r.Trigger).FirstOrDefault();
+            (r.Trigger != AppRule.Fullscreen || Fullscreen)))
+            .OrderByDescending(r => r.Trigger == AppRule.AnyFull ? -1 : r.Trigger).FirstOrDefault();
     }
 }
 

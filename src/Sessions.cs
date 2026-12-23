@@ -18,13 +18,13 @@ partial class Luma
 
     bool ModeBusy()
     {
-        return editing || installing || closing || trial != 0 || busy || brightnessDelta != 0 ||
+        return beforeIdle >= 0 || editing || installing || closing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count != 0 || light.IsMouseCaptureWithin;
     }
 
     async void CheckRules(DateTime now)
     {
-        if (nightOn || observing || ModeBusy() || now < retryRule) return;
+        if (hold != null || nightOn || observing || ModeBusy() || now < retryRule) return;
         var options = preferences;
         if ((!options.Automatic || options.Rules.Count == 0) && activeRule == null) return;
         observing = true;
@@ -34,10 +34,12 @@ partial class Luma
             if (options.Automatic && options.Rules.Count > 0)
             {
                 var state = await Task.Run(() => AppObservation.Read());
-                if (options != preferences || nightOn || ModeBusy()) return;
-                next = state.Match(options.Rules, activeRule);
+                if (options != preferences || hold != null || nightOn || ModeBusy()) return;
+                next = state.Match(options.Rules, activeRule, options.Extra.Exceptions);
             }
-            if (!ruleDelay.Stable(next, now, options.Delay)) return;
+            int wait = activeRule == null ? options.Delay : next == null ? options.Extra.ExitDelay :
+                Math.Max(options.Delay, options.Extra.ExitDelay);
+            if (!ruleDelay.Stable(next, now, wait)) return;
             if (next != ignoredRule) ignoredRule = null;
             else if (next != null) return;
             if (next != activeRule) ChangeTemporary(next, false);
@@ -193,7 +195,7 @@ partial class Luma
             {
                 var state = await Task.Run(() => AppObservation.Read());
                 if (ModeBusy() || !nightOn) return;
-                rule = state.Match(preferences.Rules, beforeNight);
+                rule = state.Match(preferences.Rules, beforeNight, preferences.Extra.Exceptions);
             }
             catch (Exception) { rule = null; }
         }
@@ -217,7 +219,9 @@ partial class Luma
             activeOverride = change.Applied;
             if (night && !nightOn) beforeNight = activeRule;
             else if (!night) beforeNight = null;
+            hold = starting;
             activeRule = rule;
+            LogEvent(target == null ? "Возврат настроек" : night ? "Ночной режим" : hold != null ? "Временный профиль" : "Автопрофиль");
             nightOn = night;
             modeWarning = change.Warning;
             rates = change.Modes;
@@ -231,7 +235,8 @@ partial class Luma
             ShowScheduleState(DateTime.Now);
             if (!closing && !installing)
             {
-                if (target != null && preferences.NotifyProfiles) NotifyMode(target.Name, Reason());
+                if (target != null && preferences.NotifyProfiles)
+                    NotifyMode(target.Name, Reason() + ModeDetails(change.Applied));
                 if (target == null && preferences.NotifyReturn)
                     NotifyMode("Настройки восстановлены", Reason());
             }
@@ -265,12 +270,15 @@ partial class Luma
         if (closing) return;
         closing = true;
         while (busy) await Task.Delay(60);
+        try { await RestoreIdle(); } catch (Exception) { LogEvent("Не удалось вернуть яркость"); }
         if (temporary != null) await SwitchMode(null, null, false);
         app.Shutdown();
     }
 
     string Reason()
     {
+        if (hold != null) return hold.Label(DateTime.Now);
+        if (activeRule != null && activeRule.Trigger == AppRule.AnyFull) return "Полноэкранное приложение";
         if (nightOn) return "Ночной режим · вручную";
         if (activeRule != null) return activeRule.App + ".exe · " + AppRule.Labels[activeRule.Trigger];
         if (manualProfile != null) return "Профиль выбран вручную";

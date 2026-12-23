@@ -103,6 +103,10 @@ partial class Luma
             w.nightOn && w.color == 4 && w.light.Value == 55, "night and rate restore");
         Expect(w.SwitchMode(null, null, false, simulate).Result && w.temporary == null &&
             !w.nightOn && w.color == 5 && w.light.Value == 55, "restore baseline");
+        w.starting = new Hold { Until = monday.AddMinutes(15) };
+        Expect(w.SwitchMode(game, null, false, simulate).Result && w.hold != null && w.light.Value == 80, "start hold");
+        w.starting = null;
+        Expect(w.SwitchMode(null, null, false, simulate).Result && w.hold == null && w.light.Value == 55, "end hold");
         tick(monday.AddHours(8));
         Expect(w.light.Value == 70, "resume schedule");
         w.ToggleSettings();
