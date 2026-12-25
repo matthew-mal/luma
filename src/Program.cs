@@ -8,7 +8,7 @@ using Drawing = System.Drawing;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Luma")]
-[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyProduct("Luma")]
 partial class Luma
 {
@@ -34,6 +34,7 @@ partial class Luma
                 return 0;
             }
 
+            widget.PrepareBoot(args.Contains("--safe"));
             widget.Setup();
             widget.win.Closing += (s, e) =>
             {
@@ -65,6 +66,7 @@ partial class Luma
             });
             app.Exit += delegate
             {
+                widget.ClearBoot();
                 widget.StopStudio();
                 widget.StopDesktop();
                 widget.CancelOnExit();
@@ -84,6 +86,8 @@ partial class Luma
                     widget.Reopen();
                 widget.StartDesktop();
                 widget.StartStudio(token);
+                if (widget.safeMode) widget.tray.ShowBalloonTip(5000,"Luma · безопасный режим",
+                    "Автоматизация приостановлена. Откройте настройки → Состояние.",Forms.ToolTipIcon.Info);
                 if (ready != null)
                 {
                     ready.Set();

@@ -12,13 +12,20 @@ sealed class Profile
     public const int Limit = 8;
     public string Name;
     public int Brightness = -1, Color, Hz, Key;
+    internal int HardwareContrast = -1;
 
-    public Profile Copy() { return (Profile)MemberwiseClone(); }
+    public Scene Scene;
+    public Profile Copy()
+    {
+        var p=(Profile)MemberwiseClone();
+        if (Scene!=null) p.Scene=global::Scene.Read(Scene.Xml());
+        return p;
+    }
 
     public XElement ToXml()
     {
         return new XElement("profile", new XAttribute("name", Name), new XAttribute("brightness", Brightness),
-            new XAttribute("color", Color), new XAttribute("hz", Hz), new XAttribute("key", Key));
+            new XAttribute("color", Color), new XAttribute("hz", Hz), new XAttribute("key", Key),Scene==null?null:Scene.Xml());
     }
 
     public static Profile Read(XElement node)
@@ -31,7 +38,7 @@ sealed class Profile
             !int.TryParse((string)node.Attribute("hz"), out hz) || hz < 0 ||
             !int.TryParse((string)node.Attribute("key"), out key) || key != 0 && !Hotkeys.Valid(key) ||
             b < 0 && c == 0 && hz == 0) return null;
-        return new Profile { Name = name, Brightness = b, Color = c, Hz = hz, Key = key };
+        return new Profile { Name = name, Brightness = b, Color = c, Hz = hz, Key = key, Scene=global::Scene.Read(node.Element("scene")) };
     }
 }
 
@@ -117,6 +124,7 @@ partial class Luma
         Get<CheckBox>("IncludeLight").IsChecked = item.Brightness >= 0;
         Get<Slider>("ProfileLevel").Value = item.Brightness >= 0 ? item.Brightness : light.Value;
         SetProfileLight();
+        ShowScene(item.Scene);
         readingProfile = false;
         ProfileOptions();
     }
@@ -196,6 +204,12 @@ partial class Luma
             return;
         }
         ClosePicker();
+        if (item.Scene != null)
+        {
+            if (hold != null && activeOverride != null && activeOverride.Name==item.Name) DismissRule();
+            else StartHold(item,new Hold { Until=DateTime.MaxValue });
+            return;
+        }
         if (temporary != null)
         {
             var previous = activeRule;
@@ -248,6 +262,7 @@ partial class Luma
 
     void ConfirmManual(Profile item)
     {
+        RecordScene(item);
         manualProfile = item;
         RenderMode();
         if (preferences.NotifyProfiles) NotifyMode(item.Name, Reason() + ModeDetails(item));

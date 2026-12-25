@@ -115,7 +115,18 @@ sealed partial class Panel : IDisposable
         return Enumerate().Keys.OrderBy(x => x.Device).ToArray();
     }
 
+    // All DDC transactions own one slot, including readback and failed opens.
+    static readonly System.Threading.SemaphoreSlim bus = new System.Threading.SemaphoreSlim(1,1);
+    bool ownsSlot;
     public Panel(MonitorTarget target)
+    {
+        if (!bus.Wait(8000)) throw new TimeoutException("Монитор занят. Повторите попытку.");
+        ownsSlot=true;
+        try { Open(target); }
+        catch { Dispose(); throw; }
+    }
+
+    void Open(MonitorTarget target)
     {
         var devices = Enumerate();
         var match = devices.Keys.FirstOrDefault(x => target != null && x.Id == target.Id);
@@ -202,9 +213,9 @@ sealed partial class Panel : IDisposable
 
     public void Dispose()
     {
-        if (found)
-            DestroyPhysicalMonitor(handle);
-        found = false;
+        if (!ownsSlot) return;
+        try { if (found) DestroyPhysicalMonitor(handle); }
+        finally { found = ownsSlot = false; bus.Release(); }
     }
 
     // Named VCP 0xCC values advertised by the MSI3BC8 firmware.

@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Luma" Width="372" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" AllowsTransparency="True" Background="Transparent" Foreground="{DynamicResource CF6F7FC}" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Luma" Width="372" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" AllowsTransparency="True" Background="Transparent" Foreground="{DynamicResource CF6F7FC}" FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display" FontSize="14" UseLayoutRounding="True">
   <Window.Resources>
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="10"/>
@@ -61,7 +61,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Name="B" Background="{TemplateBinding Background}" CornerRadius="8" Padding="4,0">
+            <Border Name="B" Background="{TemplateBinding Background}" CornerRadius="10" Padding="4,0">
               <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
             </Border>
             <ControlTemplate.Triggers>
@@ -173,22 +173,36 @@
           <TextBlock Name="MiniValue" Grid.Column="2" Text="—" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource CFFCB6D}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </Grid>
         <StackPanel Name="Blocks">
-        <Grid Name="ActivityBlock" Margin="0,12,0,-6">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="103"/></Grid.ColumnDefinitions>
+        <Grid Name="ActivityBlock" Margin="0,14,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/><ColumnDefinition Width="103"/></Grid.ColumnDefinitions>
           <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
             <TextBlock Name="ActiveProfile" FontWeight="SemiBold" Foreground="{DynamicResource CBED1FF}" TextTrimming="CharacterEllipsis" Text="Ручной режим"/>
             <TextBlock Name="ActiveReason" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CBBC6DA}"/>
           </StackPanel>
-          <Button Name="NightMode" Grid.Column="1" Height="32" Margin="0" FontSize="13" ToolTip="Включить или выключить ночной режим"/>
+          <Button Name="CommandPrompt" Grid.Column="1" Style="{StaticResource Icon}" Content="&#xE721;" ToolTip="Быстрые команды"/>
+          <Button Name="NightMode" Grid.Column="2" Height="32" Margin="0" FontSize="13" ToolTip="Включить или выключить ночной режим"/>
         </Grid>
         <StackPanel Name="LightBlock">
+        <Grid Name="Dial" Height="155" Margin="0,6,0,6" Visibility="Collapsed" Cursor="Hand" Background="Transparent" ToolTip="Потяните за дугу или прокрутите колёсико">
+          <Button Name="DialLess" HorizontalAlignment="Left" Margin="20,0,0,0" Width="36" Height="36" FontSize="20" Content="−" ToolTip="Уменьшить яркость"/>
+          <Button Name="DialMore" HorizontalAlignment="Right" Margin="0,0,20,0" Width="36" Height="36" FontSize="20" Content="+" ToolTip="Увеличить яркость"/>
+          <Grid Width="166" Height="152">
+            <Path Name="DialTrack" StrokeThickness="10" Stroke="{DynamicResource C404655}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Path Name="DialFill" StrokeThickness="10" Stroke="{DynamicResource CFFCB6D}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+              <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="{DynamicResource CFFCB6D}" HorizontalAlignment="Center"/>
+              <TextBlock Text="{Binding ElementName=LightValue,Path=Text}" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+              <TextBlock Text="Яркость" FontSize="13" Foreground="{DynamicResource CBBC6DA}" HorizontalAlignment="Center"/>
+            </StackPanel>
+          </Grid>
+        </Grid>
         <Grid Name="BrightnessRow" Margin="0,12,0,0" Background="Transparent"
               ToolTip="Прокрутите колёсико, чтобы изменить яркость на 2 процентных пункта">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Foreground="{DynamicResource CFFCB6D}" FontFamily="Segoe MDL2 Assets" Text="&#xE706;" FontSize="24" VerticalAlignment="Center" />
             <TextBlock Text="Яркость" FontSize="18" Margin="10,0,0,0" />
           </StackPanel>
-          <TextBlock Name="LightValue" Text="—" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{DynamicResource CFFCB6D}" />
+          <TextBlock Name="LightValue" Text="—" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{DynamicResource CFFCB6D}" />
         </Grid>
         <Slider Name="Light" Maximum="100" Foreground="{DynamicResource CFFCB6D}" AutomationProperties.Name="Яркость" Margin="0,3,0,14" />
         <StackPanel Name="GroupBar" Visibility="Collapsed" Margin="0,0,0,8">

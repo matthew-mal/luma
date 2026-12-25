@@ -13,7 +13,9 @@ partial class Luma
 {
     internal sealed class Hour
     {
-        public int Seconds, Samples, Total, Changes;
+        public int Seconds, Samples, Total, Changes, Rested, Skipped, Finished;
+        public readonly Dictionary<int,int> Rates=new Dictionary<int,int>();
+        public readonly List<string> Events=new List<string>();
         public readonly Dictionary<string,int> Profiles = new Dictionary<string,int>();
         public void Add(int brightness, string name)
         {
@@ -28,6 +30,9 @@ partial class Luma
         {
             return new XElement("hour", new XAttribute("date",date.Ticks), new XAttribute("seconds", Seconds),
                 new XAttribute("samples",Samples), new XAttribute("sum",Total), new XAttribute("changes",Changes),
+                new XAttribute("rest",Rested),new XAttribute("skip",Skipped),new XAttribute("done",Finished),
+                Rates.Select(p=>new XElement("hz",new XAttribute("rate",p.Key),p.Value)),
+                Events.Select(s=>new XElement("event",s)),
                 Profiles.Select(p => new XElement("profile",new XAttribute("name",p.Key),p.Value)));
         }
 
@@ -35,6 +40,15 @@ partial class Luma
         {
             var h = new Hour { Seconds = Preferences.Number(x,"seconds",0,7200,0), Samples = Preferences.Number(x,"samples",0,7200,0),
                 Total = Preferences.Number(x,"sum",0,720000,0), Changes = Preferences.Number(x,"changes",0,7200,0) };
+            h.Rested=Preferences.Number(x,"rest",0,7200,0);
+            h.Skipped=Preferences.Number(x,"skip",0,7200,0);
+            h.Finished=Preferences.Number(x,"done",0,7200,0);
+            h.Events.AddRange(x.Elements("event").Take(32).Select(v=>v.Value).Where(t=>t.Length<=48));
+            foreach(var v in x.Elements("hz").Take(50))
+            {
+                int n,rate=Preferences.Number(v,"rate",1,5000,0);
+                if (rate>0 && int.TryParse(v.Value,out n) && n>0 && n<=7200) h.Rates[rate]=n;
+            }
             foreach (var p in x.Elements("profile").Take(100))
             {
                 int n;
@@ -86,7 +100,14 @@ partial class Luma
         {
             var profile = activeOverride ?? manualProfile;
             string label = profile != null ? profile.Name : preferences.Plan.Enabled && pausedUntil <= now ? "Расписание" : "Вручную";
-            CurrentHour(now).Add(Get<TextBlock>("LightValue").Text.EndsWith("%") ? (int)light.Value : -1,label);
+            var hour=CurrentHour(now);
+            if (rates!=null && rates.Current>0)
+            {
+                int n;
+                hour.Rates.TryGetValue(rates.Current,out n);
+                hour.Rates[rates.Current]=n+1;
+            }
+            hour.Add(Get<TextBlock>("LightValue").Text.EndsWith("%") ? (int)light.Value : -1,label);
         }
         if (usageDirty && now >= nextSave)
         {
@@ -143,6 +164,7 @@ partial class Luma
         Get<TextBlock>("UsageSummary").Text = "Активность   ·   " + ElapsedLabel(values.Sum(h => h.Seconds)) +
             "\nСредняя яркость   ·   " + (weight == 0 ? "—" : Math.Round(values.Sum(h => h.Total)/(double)weight) + "%") +
             "\nАвтопереключения   ·   " + values.Sum(h => h.Changes);
+        DrawInsights(start);
         var chart = Get<Canvas>("UsageChart");
         chart.Children.Clear();
         for (int i=0;i<count;i++)
@@ -154,6 +176,7 @@ partial class Luma
             var bar = new Border { Background = Paint(valid == 0 ? "#454C5D" : "#FFCB6D"), CornerRadius = new CornerRadius(3),
                 Width = 340.0/count-3, Height = Math.Max(3,Math.Min(96,level*.96)),
                 ToolTip = title + " · " + (valid == 0 ? "нет данных" : Math.Round(level) + "%") };
+            bar.MouseLeftButtonUp+=delegate {Get<TextBlock>("PointInfo").Text=bar.ToolTip+" · "+ElapsedLabel(rows.Sum(h=>h.Seconds));};
             Canvas.SetLeft(bar,i*340.0/count+1.5);
             Canvas.SetBottom(bar,0);
             chart.Children.Add(bar);

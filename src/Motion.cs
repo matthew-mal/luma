@@ -131,7 +131,16 @@ partial class Luma
         if (preferences.Look.Anchor == 4 || preferences.Look.Anchor == 5) moved = false;
         win.Show();
         Position();
-        if (!wasVisible) FadeIn(win);
+        if (!wasVisible)
+        {
+            FadeIn(win);
+            if(CurrentLook.Animate)
+            {
+                var shift=new TranslateTransform();
+                Get<Border>("Surface").RenderTransform=shift;
+                shift.BeginAnimation(TranslateTransform.YProperty,Tween(6,0));
+            }
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]

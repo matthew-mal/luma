@@ -163,6 +163,7 @@ partial class Luma
         awaitingLegacy = false;
         if (monitors.Id != null) pauses[monitors.Id] = pausedUntil;
         selectedMonitor = next;
+        SaveSample();
         monitors = book;
         preferences = options;
         activeRule = ignoredRule = beforeNight = null;

@@ -63,7 +63,12 @@ partial class Luma
     {
         Capture(null);
         activeTab = section;
-        ShowSection("Defaults", section != "Files" && section != "About" && section != "Health");
+        if (section=="Builder") RenderConditions();
+        if (section=="Adapt") DrawLearning();
+        if (section=="System") ShowHealth();
+        if (section=="Mobile") ShowPhone();
+        if (section=="Lab") ShowImages();
+        ShowSection("Defaults", section != "Files" && section != "About" && section != "Health" && !new[]{"Mobile","Builder","System","Lab"}.Contains(section));
         if (section == "Rule") RenderRules();
         if (section == "Health") ShowReport();
         if (section == "Video") CinemaChoices();

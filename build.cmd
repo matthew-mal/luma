@@ -10,7 +10,9 @@ if not exist "%fx%\csc.exe" (
 if not exist dist mkdir dist
 copy /y docs\CHANGELOG.txt dist\CHANGELOG.txt >nul
 if errorlevel 1 exit /b 1
-set "notes=/resource:docs\CHANGELOG.txt,CHANGELOG.txt /resource:src\Settings.xaml,Settings.xaml"
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference = 'Stop'; $cache = Join-Path (Get-Location) 'work'; [void][IO.Directory]::CreateDirectory($cache); $file = Join-Path $cache 'qrcoder.1.7.0.zip'; if (!(Test-Path -LiteralPath $file)) { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;     (New-Object Net.WebClient).DownloadFile('https://api.nuget.org/v3-flatcontainer/qrcoder/1.7.0/qrcoder.1.7.0.nupkg',[IO.Path]::GetFullPath($file)) }; if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($file))).Replace('-','') -ne 'B2CB124014C77F571458D418144109F0F44BB38F3A7220EC5EDAF02FEA336485') { throw 'QRCoder package checksum mismatch' }; [void][Reflection.Assembly]::LoadWithPartialName('System.IO.Compression.FileSystem'); $archive = [IO.Compression.ZipFile]::OpenRead($file); try { [IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry('lib/net40/QRCoder.dll'),(Join-Path $cache 'QRCoder.dll'),$true) } finally { $archive.Dispose() }"
+if errorlevel 1 exit /b 1
+set "notes=/resource:work\QRCoder.dll,QRCoder.dll /resource:docs\QRCoder.txt,QRCoder.txt /resource:src\Phone.html,Phone.html /resource:docs\CHANGELOG.txt,CHANGELOG.txt /resource:src\Settings.xaml,Settings.xaml"
 set "opts=/nologo /codepage:65001 /optimize+ /warnaserror+ /r:System.Windows.Forms.dll /r:System.Net.Http.dll /r:System.Web.Extensions.dll /r:System.Xml.Linq.dll"
 "%fx%\csc.exe" %opts% %notes% /target:winexe /win32icon:src\Luma.ico /out:dist\Luma.exe ^
   /r:System.Drawing.dll /r:System.Xaml.dll /r:"%w%\WindowsBase.dll" ^
@@ -27,6 +29,8 @@ if /i not "%~1"=="test" exit /b 0
   /r:System.Drawing.dll /r:System.Xaml.dll /r:"%w%\WindowsBase.dll" ^
   /r:"%w%\PresentationCore.dll" /r:"%w%\PresentationFramework.dll" ^
   /resource:dist\Luma.exe,Luma.exe /resource:src\Widget.xaml,Widget.xaml ^
+  src\Features.cs src\Scenes.cs src\Adaptive.cs src\Conditions.cs src\Palette.cs src\Lab.cs src\Insights.cs ^
+  src\Remote.cs src\Phone.cs src\Reliability.cs src\Design.cs tests\NextChecks.cs ^
   src\Studio.cs src\StudioEditor.cs src\Group.cs src\Shade.cs src\Radial.cs src\Breaks.cs ^
   src\Usage.cs src\Hardware.cs src\StudioRuntime.cs tests\StudioChecks.cs ^
   src\MonitorTarget.cs src\MonitorBook.cs src\Displays.cs tests\MonitorChecks.cs ^

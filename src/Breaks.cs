@@ -39,13 +39,13 @@ partial class Luma
         {
             if (restingUntil != DateTime.MinValue)
             {
-                if (now >= restingUntil) { CloseBreak(); return; }
+                if (now >= restingUntil) { if (preferences.Tools.Stats) CurrentHour(now).Finished++; CloseBreak(); return; }
                 restHint.Text = "Осталось " + (restingUntil-now).ToString(@"mm\:ss");
             }
             return;
         }
         var s = preferences.Tools;
-        if (!s.Breaks || editing || now < snooze || trial != 0) return;
+        if (!(LiveScene==null ? s.Breaks : LiveScene.Rest) || editing || now < snooze || trial != 0) return;
         CheckExceptions(s.Except,now);
         bool skip = MovieActive || excluded || s.SkipFull && AppObservation.IsFull();
         uint idle = InactiveSeconds();
@@ -79,6 +79,7 @@ partial class Luma
         {
             if (preview) { CloseBreak(); return; }
             focusedSeconds = 0;
+            if (preferences.Tools.Stats) CurrentHour(DateTime.Now).Rested++;
             restingUntil = DateTime.Now.AddMinutes(minutes);
             buttons.Children.Clear();
             buttons.Children.Add(Tile("Завершить отдых",false,CloseBreak));
@@ -86,6 +87,7 @@ partial class Luma
         }));
         buttons.Children.Add(Tile("Через 10 мин",false,delegate
         {
+            if (!preview && preferences.Tools.Stats) CurrentHour(DateTime.Now).Skipped++;
             if (!preview) snooze = DateTime.Now.AddMinutes(10);
             CloseBreak();
         }));

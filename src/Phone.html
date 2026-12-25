@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luma · Пульт</title>
+<style>
+*{box-sizing:border-box}body{background:#10141c;color:#f6f7fc;max-width:470px;margin:auto;padding:28px 20px;font:16px system-ui}
+header{display:flex;align-items:center;font-size:23px;font-weight:650;gap:12px}i{font-style:normal;color:#ffcb6d;font-size:34px}
+section{padding:22px;border-radius:26px;background:#1c2330;margin:20px 0}
+output{display:block;font-size:64px;font-weight:550;letter-spacing:-3px;margin:6px 0}
+input{width:100%;height:44px;accent-color:#ffcb6d}
+p{color:#b4c3dd;line-height:1.55}h3{margin:23px 0 10px;font-size:15px}
+div{display:flex;flex-wrap:wrap;gap:8px}button{border:none;background:#2c3546;color:#edf2ff;min-height:48px;flex:auto;border-radius:14px;padding:12px;font:inherit}
+.on{background:#b4c9ff;color:#152341}button:active{background:#ffcb6d;color:#181d25}
+</style>
+<header><i>☀</i>Luma</header><p id="info">Подключение…</p>
+<main hidden><section><strong id="screenName"></strong><output></output><input type="range" min="0" max="100" aria-label="Яркость"></section>
+<div id="profiles"></div><h3 id="tones">Цветовая температура</h3><div id="colors"></div>
+<h3>Частота обновления</h3><div id="rates"></div></main>
+<script>
+const $=q=>document.querySelector(q),info=$('#info'),slider=$('input');
+let key=sessionStorage.luma||'', code=sessionStorage.lumaCode||'', drag=false, running=false, timer;
+function button(where,title,action,selected){
+ const b=document.createElement('button');b.textContent=title;b.className=selected?'on':'';
+ b.onclick=()=>send(action);$(where).append(b)
+}
+function show(data){
+ $('main').hidden=false;info.textContent=data.info;$('#screenName').textContent=data.name;
+ if(!drag){slider.value=data.light;$('output').textContent=data.canLight?data.light+'%':'—'}
+ slider.disabled=!data.canLight;document.querySelectorAll('div').forEach(e=>e.replaceChildren());
+ button('#profiles','☾ Ночь','n-0',data.night);
+ data.profiles.forEach((s,i)=>button('#profiles',s,'p-'+i,false));
+ if(data.undo)button('#profiles','Вернуть','u-0',false);
+ $('#tones').hidden=!data.extended;
+ if(data.extended)for(const [v,s] of [[4,'Тёплый'],[5,'Норма'],[8,'Холодный'],[11,'Свой']])button('#colors',s,'c-'+v,data.color===v);
+ for(const hz of data.options)button('#rates',hz+' Гц','r-'+hz,hz===data.hz)
+}
+async function send(action){
+ clearTimeout(timer);
+ if(running){if(action!=='state')setTimeout(()=>send(action),350);return}
+ running=true;
+ try{
+  const response=await fetch('/api',{method:'POST',headers:{'X-Luma-Key':key,'X-Luma-Action':action}});
+  let value=await response.text();
+  if(value==='denied'){info.textContent='Доступ закрыт. Запросите новый QR-код.';$('main').hidden=true;sessionStorage.removeItem('luma');return}
+  if(action==='pair'){[key,code]=value.split(' ');sessionStorage.luma=key;sessionStorage.lumaCode=code;value='pending'}
+  if(value==='pending')info.textContent='Сверьте код '+code+' и подтвердите доступ на ПК';
+  else if(value==='busy')info.textContent='Монитор занят. Повторите команду.';
+  else show(JSON.parse(value))
+ }catch{info.textContent='Нет связи с Luma'}
+ finally{running=false}
+ timer=setTimeout(()=>send('state'),action==='state'?2800:850)
+}
+slider.oninput=()=>{drag=true;$('output').textContent=slider.value+'%'};
+slider.onchange=()=>{drag=false;send('b-'+slider.value)};
+if(location.hash){key=location.hash.slice(1);history.replaceState(null,'','/');send('pair')}
+else if(key)send('state');else info.textContent='Откройте QR-код из настроек Luma.'
+</script></html>

@@ -20,8 +20,11 @@ partial class Luma
     {
         trayMenu = menu;
         SetupScreenTray(menu);
+        menu.Items.Add("Быстрые команды",null,delegate { OpenCommands(); });
         menu.Items.Add("Круговое меню", null, delegate { OpenRing(false); });
         menu.Items.Add("Снять затемнение", null, delegate { Emergency(); });
+        var stopRemote=menu.Items.Add("Выключить пульт",null,delegate { StopPhone(); if (editing && activeTab=="Mobile") ShowPhone(); });
+        menu.Opening+=delegate { stopRemote.Visible=remote!=null; };
         originalIcon = tray.Icon;
         var modes = new Forms.ToolStripMenuItem("Вид панели");
         for (int i = 0; i < Appearance.Modes.Length; i++)

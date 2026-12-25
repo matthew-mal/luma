@@ -41,7 +41,9 @@ partial class Luma
 
     int ShadeAmount(Peer peer, DateTime now)
     {
-        if (shadeSuspended || trial != 0 || installing || closing || keys == null || !keys.RescueBound) return 0;
+        if (safeMode || shadeSuspended || trial != 0 || installing || closing || keys == null || !keys.RescueBound) return 0;
+        if (LiveScene!=null && LiveScene.Shade>=0 && (peer.Screen.Id==monitors.Id || LiveScene.All && scenePeers.ContainsKey(peer.Screen.Id)))
+            return LiveScene.Shade;
         bool manual;
         var s = peer.Options.Tools;
         if (shadeOverride.TryGetValue(peer.Screen.Id, out manual)) return manual ? s.Shade : 0;

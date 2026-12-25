@@ -27,7 +27,7 @@ partial class Luma
         RenderPresets();
         RenderPanel();
         ApplyLook();
-        keys = new Hotkeys(win, HotkeyPressed, ApplyProfile, () => OpenRing(false), Emergency);
+        keys = new Hotkeys(win, HotkeyPressed, ApplyProfile, () => OpenRing(false), Emergency, OpenCommands);
         RegisterKeys();
     }
 
@@ -205,6 +205,8 @@ partial class Luma
 
     void CloseSettings()
     {
+        if (labWriting) { Notice("Дождитесь ответа монитора.");return; }
+        EndLab();
         CloseRing();
         if (breakPreview) CloseBreak();
         if (indicator != null && indicator.IsHitTestVisible) { fadeOut.Stop(); indicator.Hide(); }
@@ -229,6 +231,7 @@ partial class Luma
     void SaveSettings()
     {
         Capture(null);
+        if (labWriting) { Notice("Дождитесь ответа монитора.");return; }
         var options = ReadEditors();
         try { options.Plan = ReadScheduleEditor(); }
         catch (ArgumentException e)
@@ -253,7 +256,7 @@ partial class Luma
         if (!SaveLook(options)) return;
         if (!ReadIdle(options.Extra)) return;
         ReadExtras(options.Extra);
-        if (!ReadProfiles(options) || !ReadRules(options) || !ReadStudio(options)) return;
+        if (!ReadProfiles(options) || !ReadRules(options) || !ReadStudio(options) || !ReadNext(options)) return;
         if (keys != null)
         {
             string conflict = keys.Apply(options);

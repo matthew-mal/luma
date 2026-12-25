@@ -28,6 +28,7 @@ partial class Luma
     void StartStudio(string handoff)
     {
         studioRunning = true;
+        Microsoft.Win32.SystemEvents.SessionSwitch+=OnSession;
         LoadUsage();
         RefreshStudio();
         CleanOldUpdates(handoff);
@@ -38,38 +39,52 @@ partial class Luma
         videoRule = null;
         RenderGroup();
         if (!studioRunning) return;
+        LoadHabits();
         shadeOverride.Clear();
         peers.Clear();
         scanAt = cursorSince = DateTime.MinValue;
         ScanPeers(DateTime.Now);
+        if (safeMode) return;
         if (keys != null && !keys.RescueBound && (preferences.Tools.Dark || preferences.Tools.Night || preferences.Tools.Clock))
         {
             const string text = "Затемнение выключено. Сочетание Ctrl+Alt+Shift+F11 занято.";
             LogEvent(text);
             if (tray != null) tray.ShowBalloonTip(4500,"Luma",text,System.Windows.Forms.ToolTipIcon.Warning);
         }
-        if (!preferences.Tools.Breaks && !breakPreview) { CloseBreak(); focusedSeconds = 0; }
+        if (!(LiveScene==null?preferences.Tools.Breaks:LiveScene.Rest) && !breakPreview) { CloseBreak(); focusedSeconds = 0; }
     }
 
     void StudioTick(DateTime now)
     {
         if (!studioRunning || closing || installing) return;
+        WatchHealth(now);
+        if (remote!=null && DateTime.UtcNow>=remote.Deadline)
+        {
+            StopPhone();
+            if (editing && activeTab=="Mobile") ShowPhone();
+        }
+        RefreshClients();
+        if (safeMode) return;
         ScanPeers(now);
         FollowCursor(now);
         DrawShades(now);
         RunBackground(now);
         TickBreak(now);
         TrackUsage(now);
+        AdaptTick(now);
     }
 
     void StopStudio()
     {
+        Microsoft.Win32.SystemEvents.SessionSwitch-=OnSession;
         studioRunning = false;
         groupTimer.Stop();
         Emergency();
         CloseRing();
         CloseBreak();
+        SaveSample();
         SaveUsage();
+        StopPhone();
     }
 
     // Only the handoff's GUID-named staging files. Never remove the rollback slot.

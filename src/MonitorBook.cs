@@ -79,6 +79,8 @@ sealed class MonitorBook
         // Appearance and update frequency belong to the app. Hardware rules belong to a display.
         prefs.Look = active.Look.Copy();
         prefs.Extra.Hours = active.Extra.Hours;
+        prefs.Next.Dial=active.Next.Dial;
+        prefs.Next.Palette=active.Next.Palette;
         prefs.Tools.CopyGlobal(active.Tools);
         Bind(next, legacy);
         Rename(alias);

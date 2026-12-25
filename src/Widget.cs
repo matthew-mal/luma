@@ -116,6 +116,7 @@ partial class Luma
         SetupMotion();
         SetupExtras();
         SetupStudio();
+        SetupNext();
         UpdateMonitorTitle();
         Enable(false);
     }
@@ -132,6 +133,7 @@ partial class Luma
     void ShowValue()
     {
         int value = (int)light.Value;
+        DrawDial(value);
         Get<TextBlock>("MiniValue").Text = Get<TextBlock>("LightValue").Text = value + "%";
         if (ringLevel != null) ringLevel.Text = value + "%";
         Get<Slider>("MiniSlider").Value = value;
@@ -235,6 +237,7 @@ partial class Luma
         }
 
         updating = false;
+        Get<Grid>("Dial").IsEnabled=light.IsEnabled;
         UpdateCompact();
         UpdateIcon();
     }
@@ -362,6 +365,7 @@ partial class Luma
                 if (!pending.ContainsKey(p.Key))
                 {
                     Apply(p.Key, result);
+                    if (p.Key==Panel.Brightness) ManualSample(result);
                     if (p.Key == Panel.ColorPreset && result == p.Value && queuedProfile == null)
                         NotifyDetail("Цветовая температура", colors.ContainsKey(result) ? colors[result].Content.ToString() : Connected());
                     else LogEvent(p.Key == Panel.Brightness ? "Яркость · " + result + "%" : "Изменение параметра монитора");

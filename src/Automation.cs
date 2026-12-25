@@ -80,7 +80,7 @@ partial class Luma
             if (plan.Location != null) more += "\n" + plan.Location.Summary(now);
         }
         label.Text = beforeIdle >= 0 ? "Затемнение при простое" :
-            hold != null ? "Таймер · " + activeOverride.Name :
+            hold != null ? (hold.Until==DateTime.MaxValue ? "Сцена · " : "Таймер · ") + activeOverride.Name :
             nightOn ? "Ночной режим" :
             activeRule != null ? "Автопрофиль · " + activeRule.Target.Name :
             paused ? "Пауза до " + pausedUntil.ToString("HH:mm") :
@@ -101,7 +101,7 @@ partial class Luma
     async Task ScheduleTick(DateTime now, Func<Task<int>> read, Func<int, Task<int>> write)
     {
         var plan = preferences.Plan;
-        if (!plan.Enabled || beforeIdle >= 0 || closing || temporary != null || installing || trial != 0 || busy || brightnessDelta != 0 ||
+        if (safeMode || !plan.Enabled || beforeIdle >= 0 || closing || temporary != null || installing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count != 0 || light.IsMouseCaptureWithin) return;
         if (now < pausedUntil || now < retryAt) return;
         pausedUntil = retryAt = DateTime.MinValue;

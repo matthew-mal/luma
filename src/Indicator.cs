@@ -41,7 +41,7 @@ partial class Luma
         o.Details = Get<CheckBox>("ShowDetails").IsChecked == true;
     }
 
-    bool Quiet { get { return preferences.Extra.Quiet && AppObservation.IsFull(); } }
+    bool Quiet { get { return LiveScene != null && LiveScene.Silent || preferences.Extra.Quiet && AppObservation.IsFull(); } }
 
     string ModeDetails(Profile item)
     {

@@ -59,10 +59,10 @@ sealed class Hotkeys : IDisposable
 {
     const int UpId = 101, DownId = 102, WmHotkey = 0x312;
     readonly HwndSource source;
-    const int FirstProfile = 201, RingId = 103, RescueId = 104;
+    const int FirstProfile = 201, RingId = 103, RescueId = 104, CommandId = 105;
     public static readonly int Rescue = Chord(7, 0x7a);
     public bool RescueBound { get; private set; }
-    readonly Action ring, clearDim;
+    readonly Action ring, clearDim, commands;
     readonly Action<int> adjust, select;
 
     [DllImport("user32.dll")]
@@ -70,8 +70,9 @@ sealed class Hotkeys : IDisposable
     [DllImport("user32.dll")]
     static extern bool UnregisterHotKey(IntPtr hwnd, int id);
 
-    public Hotkeys(Window window, Action<int> adjust, Action<int> select, Action ring, Action clearDim)
+    public Hotkeys(Window window, Action<int> adjust, Action<int> select, Action ring, Action clearDim, Action commands)
     {
+        this.commands=commands;
         this.ring = ring;
         this.clearDim = clearDim;
         this.adjust = adjust;
@@ -131,6 +132,7 @@ sealed class Hotkeys : IDisposable
             }
         }
         if (p.Tools.Ring && !Bind(RingId, p.Tools.Key)) { Clear(); return Describe(p.Tools.Key); }
+        if (p.Next.Palette && !RegisterHotKey(source.Handle,CommandId,0x4003,0x20)) { Clear(); return "Ctrl+Alt+Space"; }
         if (!p.KeysEnabled) return null;
         if (!Bind(UpId, p.Brighter)) { Clear(); return Describe(p.Brighter); }
         if (!Bind(DownId, p.Dimmer))
@@ -143,7 +145,8 @@ sealed class Hotkeys : IDisposable
 
     IntPtr Receive(IntPtr hwnd, int message, IntPtr id, IntPtr data, ref bool handled)
     {
-        if (message == WmHotkey && id.ToInt32() == RescueId) { handled = true; clearDim(); }
+        if (message==WmHotkey && id.ToInt32()==CommandId) { handled=true;commands(); }
+        else if (message == WmHotkey && id.ToInt32() == RescueId) { handled = true; clearDim(); }
         else if (message == WmHotkey && id.ToInt32() == RingId) { handled = true; ring(); }
         else if (message == WmHotkey && (id.ToInt32() == UpId || id.ToInt32() == DownId))
         {
@@ -161,6 +164,7 @@ sealed class Hotkeys : IDisposable
     public void Clear()
     {
         if (source.IsDisposed) return;
+        UnregisterHotKey(source.Handle, CommandId);
         UnregisterHotKey(source.Handle, RingId);
         UnregisterHotKey(source.Handle, UpId);
         UnregisterHotKey(source.Handle, DownId);

@@ -18,7 +18,7 @@ partial class Luma
 
     bool ModeBusy()
     {
-        return beforeIdle >= 0 || editing || installing || closing || trial != 0 || busy || brightnessDelta != 0 ||
+        return backgroundBusy || changingScreen || groupTimer.IsEnabled || beforeIdle >= 0 || editing || installing || closing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count != 0 || light.IsMouseCaptureWithin;
     }
 
@@ -27,17 +27,18 @@ partial class Luma
         if (hold != null || nightOn || observing || ModeBusy() || now < retryRule) return;
         var options = preferences;
         bool rules = options.Automatic && options.Rules.Any(r => !r.Disabled);
-        if (!rules && !options.Tools.Video && activeRule == null) return;
+        bool advanced=options.Next.Conditions.Count>0;
+        if (!rules && !advanced && !options.Tools.Video && activeRule == null) return;
         observing = true;
         try
         {
             AppRule next = null;
-            if (rules || options.Tools.Video)
+            if (rules || advanced || options.Tools.Video)
             {
                 bool all = rules && (activeRule != null || options.Rules.Any(r => !r.Disabled && r.Trigger == AppRule.Running));
                 var state = await Task.Run(() => AppObservation.Read(all));
                 if (options != preferences || hold != null || nightOn || ModeBusy()) return;
-                next = MatchSession(state, rules);
+                next = (advanced ? AdvancedMatch(state,now) : null) ?? MatchSession(state, rules);
             }
             int wait = activeRule == null ? options.Delay : next == null ? options.Extra.ExitDelay :
                 Math.Max(options.Delay, options.Extra.ExitDelay);
@@ -104,20 +105,24 @@ partial class Luma
         return desired;
     }
 
-    Transition SwitchHardware(Profile next)
+    Transition SwitchScreen(Profile next, MonitorTarget device, Profile original, Profile last, string approvals)
     {
         var current = new Profile();
         Rates modes = null;
-        using (var panel = new Panel(selectedMonitor))
+        using (var panel = new Panel(device))
         {
             current.Brightness = Read(panel, Panel.Brightness);
+            if (device.Extended && (next!=null && next.Scene!=null && next.Scene.Contrast>=0 ||
+                last!=null && last.HardwareContrast>=0))
+                current.HardwareContrast=panel.ControlValue(0x12);
             current.Color = Read(panel, Panel.ColorPreset);
             try { modes = new Rates(panel); current.Hz = modes.Current; }
             catch (Exception) { }
         }
-        var baseline = temporary ?? current.Copy();
+        var baseline = original==null ? current.Copy() : original.Copy();
+        if (baseline.HardwareContrast<0) baseline.HardwareContrast=current.HardwareContrast;
         var applied = next == null ? null : next.Copy();
-        if (applied != null && !ExtendedControls)
+        if (applied != null && !device.Extended)
         {
             applied.Color = 0;
             if (applied.Brightness < 0 && applied.Hz == 0)
@@ -125,14 +130,22 @@ partial class Luma
         }
         string warning = null;
         if (applied != null && applied.Hz != 0 && applied.Hz != current.Hz &&
-            (modes == null || baseline.Hz == 0 || !modes.Options.Contains(applied.Hz) || !Approved(modes.Resolution, applied.Hz)))
+            (modes == null || baseline.Hz == 0 || !modes.Options.Contains(applied.Hz) || !File.Exists(approvals) || !File.ReadLines(approvals).Contains(modes.Resolution+" "+applied.Hz)))
         {
             warning = applied.Hz + " Гц пропущено. Сначала подтвердите частоту вручную.";
             if (applied.Color == 0 && applied.Brightness < 0)
                 throw new InvalidOperationException(warning);
             applied.Hz = 0;
         }
-        var desired = Combine(baseline, activeOverride, applied);
+        if (applied!=null && applied.Scene!=null && device.Extended && applied.Scene.Contrast>=0)
+        {
+            if (current.HardwareContrast>=0) applied.HardwareContrast=applied.Scene.Contrast;
+            else warning="Контраст недоступен.";
+        }
+        var desired = Combine(baseline, last, applied);
+        if (desired.HardwareContrast<0 && last!=null && last.HardwareContrast>=0)
+            desired.HardwareContrast=baseline.HardwareContrast;
+        bool contrast=desired.HardwareContrast>=0 && desired.HardwareContrast!=current.HardwareContrast;
         bool hz = desired.Hz != 0 && desired.Hz != current.Hz;
         bool tone = desired.Color != 0 && desired.Color != current.Color;
         bool lightChange = desired.Brightness >= 0 && desired.Brightness != current.Brightness;
@@ -150,14 +163,21 @@ partial class Luma
                 Thread.Sleep(450);
                 if (!modes.Matches(desired.Hz)) throw new IOException("Частота не подтверждена.");
             }
-            if (tone || lightChange)
+            if (tone || lightChange || contrast)
             {
-                using (var panel = new Panel(selectedMonitor))
+                using (var panel = new Panel(device))
                 {
                     writing = true;
                     if (tone) WriteChecked(panel, Panel.ColorPreset, desired.Color);
+                    if (contrast) panel.SetControl(0x12,desired.HardwareContrast);
                     if (lightChange || tone && desired.Brightness >= 0)
+                    {
+                        if (current.Brightness>=0 && desired.Brightness>=0 && Math.Abs(current.Brightness-desired.Brightness)>6 &&
+                            preferences.Next.Conditions.Any(c=>c.Rule.Target==next && (c.Unlocked || c.Dusk)))
+                            for (int step=1;step<6;step++)
+                                WriteChecked(panel,Panel.Brightness,current.Brightness+(desired.Brightness-current.Brightness)*step/6);
                         desired.Brightness = WriteChecked(panel, Panel.Brightness, desired.Brightness);
+                    }
                 }
             }
         }
@@ -168,10 +188,11 @@ partial class Luma
             {
                 try
                 {
-                    using (var panel = new Panel(selectedMonitor))
+                    using (var panel = new Panel(device))
                     {
                         if (tone) panel.Write(Panel.ColorPreset, current.Color);
                         if (lightChange) panel.Write(Panel.Brightness, current.Brightness);
+                        if (contrast && current.HardwareContrast>=0) panel.SetControl(0x12,current.HardwareContrast);
                     }
                 }
                 catch (Exception) { }
@@ -180,7 +201,7 @@ partial class Luma
         }
         if (hz)
         {
-            try { using (var panel = new Panel(selectedMonitor)) modes = new Rates(panel); }
+            try { using (var panel = new Panel(device)) modes = new Rates(panel); }
             catch (Exception) { modes = null; }
         }
         if (desired.Brightness >= 0) current.Brightness = desired.Brightness;
@@ -224,6 +245,7 @@ partial class Luma
         try
         {
             var change = await (apply == null ? Task.Run(() => SwitchHardware(target)) : apply(target));
+            if (apply==null) await SwitchPeers(target,change);
             temporary = target == null ? null : change.Baseline;
             activeOverride = change.Applied;
             if (night && !nightOn) beforeNight = activeRule;
@@ -231,6 +253,7 @@ partial class Luma
             hold = starting;
             activeRule = rule;
             if (rule != null) CountSwitch();
+            RecordScene(target);
             LogEvent(target == null ? "Возврат настроек" : night ? "Ночной режим" : hold != null ? "Временный профиль" : "Автопрофиль");
             nightOn = night;
             modeWarning = change.Warning;
@@ -242,6 +265,7 @@ partial class Luma
             lastTick = retryAt = retryRule = DateTime.MinValue;
             if (target == null && pausedUntil <= DateTime.Now && preferences.Plan.Enabled) manualProfile = null;
             RenderMode();
+            if (!closing && !installing) FadeIn(Get<System.Windows.Controls.Grid>("ActivityBlock"));
             ShowScheduleState(DateTime.Now);
             if (!closing && !installing)
             {
@@ -288,11 +312,14 @@ partial class Luma
     string Reason()
     {
         if (hold != null) return hold.Label(DateTime.Now);
+        var condition=preferences.Next.Conditions.Find(c=>c.Rule==activeRule);
+        if (condition!=null) return condition.Summary();
         if (activeRule != null && activeRule == videoRule) return "Кино · на весь экран";
         if (activeRule != null && activeRule.Trigger == AppRule.AnyFull) return "Полноэкранное приложение";
         if (nightOn) return "Ночной режим · вручную";
         if (activeRule != null) return activeRule.App + ".exe · " + AppRule.Labels[activeRule.Trigger];
         if (manualProfile != null) return "Профиль выбран вручную";
+        if (AdaptiveOn(DateTime.Now)) return DateTime.Now<learnPause?"Обучение · пауза до "+learnPause.ToString("HH:mm"):"По привычкам";
         return !preferences.Plan.Enabled ? "Расписание выключено" :
             pausedUntil > DateTime.Now ? "Расписание на паузе" : "По местному времени";
     }

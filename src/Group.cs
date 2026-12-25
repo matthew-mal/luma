@@ -168,8 +168,8 @@ partial class Luma
 
     async void RunBackground(DateTime now)
     {
-        if (backgroundBusy || changingScreen || groupBusy || groupTimer.IsEnabled || trial != 0) return;
-        var due = peers.Values.Where(p => p.Screen.Id != monitors.Id && p.Options.Tools.Background &&
+        if (busy || backgroundBusy || changingScreen || groupBusy || groupTimer.IsEnabled || trial != 0) return;
+        var due = peers.Values.Where(p => p.Screen.Id != monitors.Id && !scenePeers.ContainsKey(p.Screen.Id) && p.Options.Tools.Background &&
             p.Options.Plan.Enabled && p.Retry <= now && (!pauses.ContainsKey(p.Screen.Id) || pauses[p.Screen.Id] <= now) &&
             (p.Transition == null || p.Start != p.Options.Plan.Start(now) || p.Last != p.Transition.Value(now))).ToArray();
         if (due.Length == 0) return;

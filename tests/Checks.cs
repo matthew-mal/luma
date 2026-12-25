@@ -187,6 +187,7 @@ static class Checks
         Luma.CheckSmart(root);
         Luma.CheckMonitors(root);
         Luma.CheckStudio(root);
+        Luma.CheckNext(root);
         Luma.CheckAppearance(root);
         Assert(Hotkeys.Valid(Hotkeys.Chord(3, 0x21)) && !Hotkeys.Valid(0x21) &&
             !Hotkeys.Valid(Hotkeys.Chord(3, 0x7b)), "Invalid shortcut validation");

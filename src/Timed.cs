@@ -19,6 +19,7 @@ partial class Luma
 
         public string Label(DateTime now)
         {
+            if (Until==DateTime.MaxValue) return "Сцена · до отмены";
             return App != null ? "До выхода из " + App + ".exe" :
                 "Осталось " + Math.Max(0, Math.Ceiling((Until-now).TotalMinutes)) + " мин · до " + Until.ToString("HH:mm");
         }
