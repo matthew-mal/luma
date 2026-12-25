@@ -74,7 +74,10 @@
      <ScrollViewer Name="PreferencesPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="24,0,12,0">
        <StackPanel Margin="0,0,8,10">
         <StackPanel Name="HealthOptions" Visibility="Collapsed">
-          <TextBlock Text="MSI MAG 245F X24  ·  MSI3BC8" FontWeight="SemiBold" FontSize="16" Margin="0,15,0,6"/>
+          <TextBlock Name="ScreenReport" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="16" Margin="0,15,0,6"/>
+          <TextBlock Name="ScreenNote" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource CBBC6DA}" Margin="0,0,0,9"/>
+          <TextBlock Text="Название в Luma" FontWeight="SemiBold"/>
+          <TextBox Name="ScreenAlias" MaxLength="24" Height="32" Background="{DynamicResource C2B303B}" BorderBrush="{DynamicResource C465269}" Foreground="{DynamicResource CF6F7FC}" CaretBrush="{DynamicResource CF6F7FC}" Padding="7,0" VerticalContentAlignment="Center" Margin="0,4,0,12" ToolTip="Оставьте пустым для имени монитора" AutomationProperties.Name="Название экрана"/>
           <TextBlock Name="Report" TextWrapping="Wrap" LineHeight="22"/>
           <UniformGrid Rows="1" Margin="-3,12">
             <Button Name="Reconnect" Content="Переподключить" Margin="3"/>
@@ -196,6 +199,7 @@
           </StackPanel>
         </StackPanel>
         <StackPanel Name="ScheduleOptions" Visibility="Collapsed">
+          <TextBlock Name="ColorHint" Visibility="Collapsed" Text="На выбранном экране расписание меняет только яркость." TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource CBBC6DA}" Margin="0,0,0,6"/>
           <CheckBox Name="UseSchedule" Content="Автояркость по времени" FontSize="16" FontWeight="SemiBold"/>
           <CheckBox Name="Solar" Content="Привязать точки к восходу и закату"/>
           <StackPanel Name="SunFields" Visibility="Collapsed">
@@ -372,7 +376,7 @@
         <StackPanel Name="AboutOptions" Visibility="Collapsed">
           <TextBlock Text="Luma" FontWeight="SemiBold" FontSize="30" Foreground="{DynamicResource CBDD0FF}"/>
           <TextBlock Name="BuildNumber" Margin="0,4,0,20"/>
-          <TextBlock Text="MSI MAG 245F X24" FontWeight="SemiBold" FontSize="16"/>
+          <TextBlock Name="ScreenAbout" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="16"/>
           <TextBlock Text="Управление монитором через DDC/CI. Проверить обновления можно в меню значка Luma в трее." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" Margin="0,6,0,12"/>
           <TextBlock Name="LocalNotes" TextWrapping="Wrap" LineHeight="21" />
         </StackPanel>

@@ -58,6 +58,7 @@ partial class Luma
 
     void ClosePicker()
     {
+        ShowSection("MonitorOptions", false);
         picker = Picker.Closed;
         Get<ScrollViewer>("Picker").Visibility = Visibility.Collapsed;
     }
@@ -72,6 +73,7 @@ partial class Luma
 
         if (kind == Picker.Frequency && (busy || pending.Count > 0 || rates == null))
             return;
+        ShowSection("MonitorOptions", false);
         picker = kind;
         var grid = Get<UniformGrid>("Choices");
         var scroll = Get<ScrollViewer>("Picker");

@@ -125,7 +125,7 @@ partial class Luma
     {
         var modes = Get<UniformGrid>("ProfileColors");
         modes.Children.Clear();
-        foreach (int c in profileColors)
+        foreach (int c in profileColors.Where(x => ExtendedControls || x == 0))
             modes.Children.Add(Tile(c == 0 ? "Пропуск" : colors[c].Content.ToString(),
                 c == draft.Color, delegate { draft.Color = c; ProfileOptions(); }));
         var ratesGrid = Get<UniformGrid>("ProfileRates");
@@ -190,6 +190,11 @@ partial class Luma
         if (editing || installing || trial != 0 || busy || pending.Count != 0 || brightnessDelta != 0 ||
             index < 0 || index >= preferences.Profiles.Count) return;
         var item = preferences.Profiles[index];
+        if (!ExtendedControls && item.Brightness < 0 && item.Hz == 0)
+        {
+            Status("Профиль пропущен", "Для этого экрана выберите яркость или частоту.");
+            return;
+        }
         ClosePicker();
         if (temporary != null)
         {
@@ -204,7 +209,7 @@ partial class Luma
             Get<Button>("Settings").IsEnabled = false;
             try
             {
-                rates = await Task.Run(() => { using (var panel = new Panel()) return new Rates(panel.DisplayName); });
+                rates = await Task.Run(() => { using (var panel = new Panel(selectedMonitor)) return new Rates(panel); });
                 ShowRates();
             }
             catch (Exception) { rates = null; ShowRates(); }
@@ -235,7 +240,7 @@ partial class Luma
 
     void QueueProfile(Profile item)
     {
-        if (item.Color != 0) Queue(Panel.ColorPreset, item.Color);
+        if (item.Color != 0 && ExtendedControls) Queue(Panel.ColorPreset, item.Color);
         if (item.Brightness >= 0) Queue(Panel.Brightness, item.Brightness);
         if (pending.Count == 0) { Status(Connected()); ConfirmManual(item); }
         else queuedProfile = item;

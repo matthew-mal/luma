@@ -111,7 +111,7 @@ partial class Luma
             fadeOut.Stop();
             try { indicator.DragMove(); }
             catch (InvalidOperationException) { }
-            var area = SystemParameters.WorkArea;
+            var area = SelectedArea();
             overlayX = Relative(indicator.Left - area.Left, area.Width - indicator.Width);
             overlayY = Relative(indicator.Top - area.Top, area.Height - indicator.Height);
             Notice("Положение индикатора выбрано. Нажмите «Сохранить».");
@@ -169,7 +169,7 @@ partial class Luma
         indicator.Width = (style == 0 ? 276 : 100) * o.Scale / 100.0;
         indicator.Height = (style == 0 ? 56 : style == 1 ? 44 : 100) * o.Scale / 100.0;
         indicator.IsHitTestVisible = preview;
-        var area = SystemParameters.WorkArea;
+        var area = SelectedArea();
         double width = area.Width - indicator.Width, height = area.Height - indicator.Height;
         indicator.Left = area.Left + width * (o.X < 0 ? .5 : o.X / 10000.0);
         indicator.Top = area.Top + (o.Y >= 0 ? height * o.Y / 10000.0 :

@@ -14,7 +14,7 @@ partial class Luma
     void Backup(string kind)
     {
         if (File.Exists(configPath)) File.Copy(configPath, BackupFile(kind), true);
-        else preferences.Save(BackupFile(kind));
+        else preferences.Save(BackupFile(kind), monitors);
     }
 
     void BackupLegacy()
@@ -31,6 +31,7 @@ partial class Luma
 
     void LoadEditors(Preferences options)
     {
+        Get<TextBox>("ScreenAlias").Text = monitors.Alias;
         BeginLook(options);
         ShowGeneral(options);
         ShowPanelOptions(options);
@@ -59,7 +60,8 @@ partial class Luma
     {
         try
         {
-            var options = Preferences.Import(path);
+            bool local = path == BackupFile("update") || path == BackupFile("previous");
+            var options = Preferences.Import(path, local ? monitors.Id : null);
             LoadEditors(options);
             Notice("Настройки загружены. Проверьте их и нажмите «Сохранить».");
         }

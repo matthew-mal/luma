@@ -27,6 +27,7 @@ if /i not "%~1"=="test" exit /b 0
   /r:System.Drawing.dll /r:System.Xaml.dll /r:"%w%\WindowsBase.dll" ^
   /r:"%w%\PresentationCore.dll" /r:"%w%\PresentationFramework.dll" ^
   /resource:dist\Luma.exe,Luma.exe /resource:src\Widget.xaml,Widget.xaml ^
+  src\MonitorTarget.cs src\MonitorBook.cs src\Displays.cs tests\MonitorChecks.cs ^
   src\Panel.cs src\Widget.cs src\Display.cs src\Rates.cs src\Updates.cs src\Releases.cs ^
   src\Profiles.cs src\Desktop.cs src\Indicator.cs src\PanelOptions.cs tests\FeatureChecks.cs ^
   src\Rules.cs src\Sessions.cs src\RuleEditor.cs src\Transfer.cs tests\AutomationChecks.cs ^

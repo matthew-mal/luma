@@ -32,6 +32,7 @@ sealed class Rates
     static extern int ChangeDisplaySettingsEx(string name, ref Mode mode, IntPtr hwnd, uint flags, IntPtr param);
     const uint DisplayFrequency = 0x400000, Test = 2, Save = 1, Temporary = 0;
     readonly string device;
+    readonly MonitorTarget target;
     readonly Mode original;
     public readonly SortedSet<int> Options = new SortedSet<int>();
     public int Current
@@ -72,9 +73,10 @@ sealed class Rates
         return ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, flags, IntPtr.Zero);
     }
 
-    public Rates(string name)
+    public Rates(Panel panel)
     {
-        device = name;
+        device = panel.DisplayName;
+        target = panel.Target;
         if (!Get(-1, out original) || original.hz < 2)
             throw new Exception("Windows не сообщила частоту обновления.");
         Mode mode;
@@ -90,10 +92,7 @@ sealed class Rates
     public bool Matches(int hz)
     {
         Mode now;
-        using (var panel = new Panel())
-        {
-            return panel.DisplayName == device && Get(-1, out now) && Compatible(now) && now.hz == hz;
-        }
+        return target.On(Panel.Devices(), device) && Get(-1, out now) && Compatible(now) && now.hz == hz;
     }
 
     public void TryRate(int hz)
@@ -112,7 +111,7 @@ sealed class Rates
         if (Matches(Current))
             return true;
         Mode now;
-        if (!Get(-1, out now) || !Compatible(now))
+        if (!target.On(Panel.Devices(), device) || !Get(-1, out now) || !Compatible(now))
             return false;
         return Change(Current, Temporary) == 0 && Matches(Current);
     }

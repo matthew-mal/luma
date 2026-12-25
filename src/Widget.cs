@@ -71,7 +71,7 @@ partial class Luma
                 CloseSettings();
             else if (trial != 0)
                 FinishRate(false);
-            else if (picker != Picker.Closed)
+            else if (picker != Picker.Closed || Get<Border>("MonitorOptions").Visibility == Visibility.Visible)
                 ClosePicker();
             else
                 HidePanel();
@@ -80,6 +80,9 @@ partial class Luma
         Get<Grid>("Header").MouseLeftButtonDown += DragPanel;
         On("HideBtn", HidePanel);
         On("Refresh", Refresh);
+        On("ScreenMenu", ShowMonitorMenu);
+        On("ScanScreens", () => RenderScreens(Panel.Devices()));
+        On("NameScreen", delegate { ClosePicker(); ToggleSettings(); if (editing) OpenTab("Health"); });
         On("Pin", TogglePin);
         light = Get<Slider>("Light");
         ApplyTheme(preferences.Look);
@@ -112,6 +115,7 @@ partial class Luma
         SetupLayout();
         SetupMotion();
         SetupExtras();
+        UpdateMonitorTitle();
         Enable(false);
     }
 
@@ -174,6 +178,7 @@ partial class Luma
 
     string Connected()
     {
+        if (!ExtendedControls) return ddc ? "Яркость · DDC/CI" : "Режимы Windows";
         if (color < 0)
             return "Монитор не сообщил цветовую температуру";
         return colors.ContainsKey(color) ? "Режим «" + colors[color].Content + "»" : "Режим монитора 0x" + (color - 256).ToString("X2");
@@ -183,7 +188,7 @@ partial class Luma
     {
         int max;
         int v = m.Read(id, out max);
-        if (v < 0)
+        if (v < 0 && Panel.Supports(m.Target.Extended, id))
         {
             Thread.Sleep(60);
             v = m.Read(id, out max);
@@ -237,13 +242,25 @@ partial class Luma
         if (busy || pending.Count > 0 || trial != 0 || installing || closing)
             return;
         ClosePicker();
+        if (selectedMonitor == null && !editing)
+        {
+            var target = MonitorTarget.Default(Panel.Devices());
+            if (target != null) { SelectMonitor(target); return; }
+        }
         refreshWhenIdle = false;
         busy = true;
         Enable(false);
         Status("Чтение настроек…");
         try
         {
-            var values = await Task.Run(() => Snapshot());
+            MonitorTarget resolved = null;
+            var values = await Task.Run(() => Snapshot(out resolved));
+            if (selectedMonitor == null || selectedMonitor.Device != resolved.Device || selectedMonitor.Primary != resolved.Primary)
+            {
+                selectedMonitor = resolved;
+                UpdateMonitorTitle();
+                Position();
+            }
             ShowRates();
             foreach (var p in values)
                 Apply(p.Key, p.Value);
@@ -251,10 +268,10 @@ partial class Luma
             Enable(true);
             ddc = values[Panel.Brightness] >= 0 || color >= 0 || language >= 0;
             LogEvent(ddc ? "Параметры монитора прочитаны" : "Нет ответа DDC/CI");
-            if (values[Panel.Brightness] < 0) ScheduleReconnect();
+            if (values[Panel.Brightness] < 0 && ExtendedControls) ScheduleReconnect();
             else ConnectionReady();
             if (editing && draft != null) ProfileOptions();
-            Status(Connected(), values[Panel.Brightness] < 0 ? "Яркость недоступна. Проверьте HDR и подключение." : modeWarning);
+            Status(Connected(), values[Panel.Brightness] < 0 ? "Яркость недоступна. Проверьте DDC/CI в меню монитора и HDR." : modeWarning);
         }
         catch (Exception e)
         {
@@ -265,19 +282,23 @@ partial class Luma
             ShowRates();
             ScheduleReconnect();
             ddc = false;
+            Apply(Panel.Brightness, -1);
+            Apply(Panel.ColorPreset, -1);
+            Apply(Panel.OsdLanguage, -1);
             Status("Нет связи", e.Message);
         }
         refreshWhenIdle = false;
         if (editing && activeTab == "Health") ShowReport();
     }
 
-    Dictionary<byte, int> Snapshot()
+    Dictionary<byte, int> Snapshot(out MonitorTarget resolved)
     {
-        using (var m = new Panel())
+        using (var m = new Panel(selectedMonitor))
         {
+            resolved = m.Target;
             try
             {
-                rates = new Rates(m.DisplayName);
+                rates = new Rates(m);
             }
             catch
             {
@@ -330,7 +351,7 @@ partial class Luma
             {
                 var result = await Task.Run(() =>
                 {
-                    using (var m = new Panel())
+                    using (var m = new Panel(selectedMonitor))
                     {
                         return WriteChecked(m, p.Key, p.Value);
                     }
@@ -341,7 +362,7 @@ partial class Luma
                     if (p.Key == Panel.ColorPreset && result == p.Value && queuedProfile == null)
                         NotifyDetail("Цветовая температура", colors.ContainsKey(result) ? colors[result].Content.ToString() : Connected());
                     else LogEvent(p.Key == Panel.Brightness ? "Яркость · " + result + "%" : "Изменение параметра монитора");
-                    if (result != p.Value)
+                    if (p.Key != Panel.Brightness && result != p.Value)
                         error = p.Key == Panel.OsdLanguage ? "Монитор не подтвердил выбранный язык." : "Монитор не подтвердил значение. Проверьте HDR и режим изображения.";
                 }
             }

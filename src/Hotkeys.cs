@@ -44,7 +44,7 @@ partial class Luma
         brightnessDelta = 0;
         int current = await Task.Run(() =>
         {
-            using (var panel = new Panel()) return Read(panel, Panel.Brightness);
+            using (var panel = new Panel(selectedMonitor)) return Read(panel, Panel.Brightness);
         });
         if (current < 0) throw new InvalidOperationException("Монитор не сообщил яркость.");
         if (pending.ContainsKey(Panel.Brightness)) return;

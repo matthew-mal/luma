@@ -44,7 +44,7 @@ partial class Luma
         {
             try
             {
-                Clipboard.SetText("MSI MAG 245F X24 · MSI3BC8\n" + Get<TextBlock>("Report").Text);
+                Clipboard.SetText(Get<TextBlock>("ScreenReport").Text + "\n" + Get<TextBlock>("Report").Text);
                 Notice("Отчёт скопирован.");
             }
             catch (Exception) { Notice("Буфер обмена недоступен."); }

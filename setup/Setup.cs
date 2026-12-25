@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Luma Setup")]
-[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
 static class Setup
 {
     const string Title = "Установка Luma";
@@ -43,7 +43,7 @@ static class Setup
         {
             string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Luma");
             string target = Path.Combine(folder, "Luma.exe");
-            var answer = MessageBox.Show("Установить Luma для MSI MAG 245F X24 в папку\n" + folder + "\n\nЗапускать Luma при входе в Windows?\n\nДа — установить с автозапуском\nНет — установить без автозапуска\nОтмена — выйти", Title, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            var answer = MessageBox.Show("Установить Luma для управления мониторами в папку\n" + folder + "\n\nЗапускать Luma при входе в Windows?\n\nДа — установить с автозапуском\nНет — установить без автозапуска\nОтмена — выйти", Title, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (answer == DialogResult.Cancel)
                 return 0;
             Install(folder, Environment.GetFolderPath(Environment.SpecialFolder.Programs), Environment.GetFolderPath(Environment.SpecialFolder.Startup), answer == DialogResult.Yes);

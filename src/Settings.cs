@@ -23,7 +23,7 @@ partial class Luma
     void InitializeSettings()
     {
         BackupLegacy();
-        preferences = Preferences.Load(configPath);
+        LoadMonitorSettings(Panel.Devices());
         RenderPresets();
         RenderPanel();
         ApplyLook();
@@ -258,10 +258,12 @@ partial class Luma
         var startup = Get<CheckBox>("StartAtLogin");
         bool change = startup.IsEnabled && startup.IsChecked != startupEnabled;
         bool saved = false;
+        var updatedBook = new MonitorBook(new System.Xml.Linq.XElement("luma", monitors.Xml()));
+        updatedBook.Rename(Get<TextBox>("ScreenAlias").Text);
         try
         {
             if (File.Exists(configPath)) Backup("previous");
-            options.Save(configPath);
+            options.Save(configPath, updatedBook);
             saved = true;
             if (change) Shortcuts.Shortcut(startupFolder, exePath, !startupEnabled, true);
         }
@@ -269,13 +271,15 @@ partial class Luma
         {
             if (saved)
             {
-                try { preferences.Save(configPath); } catch (Exception) { }
+                try { preferences.Save(configPath, monitors); } catch (Exception) { }
             }
             Notice("Не удалось сохранить настройки. " + e.Message);
             return;
         }
         bool planChanged = !preferences.Plan.SameAs(options.Plan);
+        monitors = updatedBook;
         preferences = options;
+        UpdateMonitorTitle();
         ScheduleChecks(true);
         if (manualProfile != null)
             manualProfile = options.Profiles.Find(p => p.Name == manualProfile.Name && p.Color == manualProfile.Color &&

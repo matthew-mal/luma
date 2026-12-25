@@ -19,6 +19,7 @@ partial class Luma
     void SetupTray(Forms.ContextMenuStrip menu)
     {
         trayMenu = menu;
+        SetupScreenTray(menu);
         originalIcon = tray.Icon;
         var modes = new Forms.ToolStripMenuItem("Вид панели");
         for (int i = 0; i < Appearance.Modes.Length; i++)
@@ -193,6 +194,7 @@ partial class Luma
         string summary = "Luma " + Releases.Installed.ToString(3) + " · " + percent;
         if (colors.ContainsKey(color)) summary += " · " + colors[color].Content;
         if (rates != null) summary += " · " + rates.Current + " Гц";
+        if (selectedMonitor != null) summary += "\n" + ScreenName;
         if (name != "") summary += "\n" + name;
         if (available != null) summary += " · ↑ " + available.ToString(3);
         if (summary.Length > 63) summary = summary.Substring(0,62) + "…";

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Windows.Interop;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -65,6 +66,7 @@ partial class Luma
         foreach (int id in a.Order)
         {
             bool visible = (id & hidden) == 0;
+            if (id == Preferences.Colors || id == Preferences.Language) visible &= ExtendedControls;
             if (id == Preferences.ProfileBar) visible &= preferences.Profiles.Count > 0;
             if (id == Preferences.Clock) visible &= temporary != null || preferences.Plan.Enabled || beforeIdle >= 0;
             if (compact)
@@ -80,9 +82,9 @@ partial class Luma
             host.Children.Clear();
             foreach (var item in children) host.Children.Add(item);
         }
-        divider.Visibility = !compact && (hidden & 24) != 24 ? Visibility.Visible : Visibility.Collapsed;
-        ShowSection("CompactButtons", compact && (hidden & 12) != 12);
-        ShowSection("ToneShort", (hidden & Preferences.Colors) == 0);
+        divider.Visibility = !compact && ((hidden & 8) == 0 || ExtendedControls && (hidden & 16) == 0) ? Visibility.Visible : Visibility.Collapsed;
+        ShowSection("CompactButtons", compact && ((hidden & 8) == 0 || ExtendedControls && (hidden & 4) == 0));
+        ShowSection("ToneShort", ExtendedControls && (hidden & Preferences.Colors) == 0);
         ShowSection("HzShort", (hidden & Preferences.Frequency) == 0);
         Get<UniformGrid>("ProfileButtons").Columns = compact ? 3 : 2;
         Get<UniformGrid>("Presets").Margin = new Thickness(-3,4,-3,0);
@@ -154,7 +156,7 @@ partial class Luma
 
     void SaveQuick()
     {
-        try { preferences.Save(configPath); }
+        try { preferences.Save(configPath, monitors); }
         catch (Exception) { Status("Настройки не сохранены", "Проверьте доступ к папке Luma."); }
     }
 
@@ -176,13 +178,38 @@ partial class Luma
         if (!win.IsVisible) Reopen();
     }
 
+    Rect WorkArea(Forms.Screen screen)
+    {
+        if (screen == null) return SystemParameters.WorkArea;
+        var source = PresentationSource.FromVisual(win);
+        if (source == null || source.CompositionTarget == null) return SystemParameters.WorkArea;
+        var transform = source.CompositionTarget.TransformFromDevice;
+        var area = screen.WorkingArea;
+        return new Rect(transform.Transform(new Point(area.Left, area.Top)),
+            transform.Transform(new Point(area.Right, area.Bottom)));
+    }
+
+    Rect SelectedArea()
+    {
+        var device = selectedMonitor == null ? "" : selectedMonitor.Device;
+        return WorkArea(Forms.Screen.AllScreens.FirstOrDefault(x => x.DeviceName == device));
+    }
+
+    Rect AreaAt(double x, double y)
+    {
+        var source = PresentationSource.FromVisual(win);
+        if (source == null || source.CompositionTarget == null) return SystemParameters.WorkArea;
+        var point = source.CompositionTarget.TransformToDevice.Transform(new Point(x,y));
+        return WorkArea(Forms.Screen.FromPoint(new System.Drawing.Point((int)point.X,(int)point.Y)));
+    }
+
     void DragPanel(object sender, MouseButtonEventArgs e)
     {
         if (editing || e.LeftButton != MouseButtonState.Pressed) return;
         win.DragMove();
         moved = true;
         var a = preferences.Look;
-        var area = SystemParameters.WorkArea;
+        var area = WorkArea(Forms.Screen.FromHandle(new WindowInteropHelper(win).Handle));
         if (a.Snap)
         {
             if (Math.Abs(win.Left - area.Left) < 22) win.Left = area.Left;
@@ -208,7 +235,7 @@ partial class Luma
     {
         if (editing || win.ActualHeight <= 0) return;
         var a = preferences.Look;
-        var area = SystemParameters.WorkArea;
+        var area = SelectedArea();
         double x = area.Right - win.Width - 16, y = area.Bottom - win.ActualHeight - 16;
         if (a.Anchor == 1 || a.Anchor == 3) x = area.Left + 16;
         if (a.Anchor == 2 || a.Anchor == 3) y = area.Top + 16;
@@ -227,9 +254,12 @@ partial class Luma
                     anchorX = pt.X; anchorY = pt.Y; anchored = true;
                 }
             }
-            if (anchored) { x = anchorX - win.Width/2; y = anchorY - win.ActualHeight - 12; }
+            if (anchored) { area = AreaAt(anchorX,anchorY); x = anchorX - win.Width/2; y = anchorY - win.ActualHeight - 12; }
         }
         if (moved) { x = win.Left; y = win.Top; }
+        if (moved || a.Anchor == 6 && a.Left != int.MinValue)
+            area = AreaAt(x + win.Width/2, y + win.ActualHeight/2);
+        Get<ScrollViewer>("MainScroll").MaxHeight = Math.Max(200, area.Height - 90);
         win.Left = Clamp(x, area.Left, area.Right - win.Width);
         win.Top = Clamp(y, area.Top, area.Bottom - win.ActualHeight);
     }

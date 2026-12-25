@@ -49,7 +49,8 @@ partial class Luma
         finally { observing = false; }
     }
 
-    string ModeFile { get { return Path.Combine(Path.GetDirectoryName(configPath), "confirmed-modes.txt"); } }
+    string ModeFile { get { return Path.Combine(Path.GetDirectoryName(configPath), monitors.Id == null || monitors.LegacyRates ? "confirmed-modes.txt" :
+            "confirmed-" + MonitorTarget.Key(monitors.Id) + ".txt"); } }
 
     void RememberMode(string resolution, int hz)
     {
@@ -77,7 +78,7 @@ partial class Luma
             Thread.Sleep(260);
             result = Read(m, id);
         }
-        if (result != value) throw new IOException("Монитор не подтвердил изменение.");
+        if (result < 0 || result != m.Expected(id, value)) throw new IOException("Монитор не подтвердил изменение.");
         return result;
     }
 
@@ -105,15 +106,21 @@ partial class Luma
     {
         var current = new Profile();
         Rates modes = null;
-        using (var panel = new Panel())
+        using (var panel = new Panel(selectedMonitor))
         {
             current.Brightness = Read(panel, Panel.Brightness);
             current.Color = Read(panel, Panel.ColorPreset);
-            try { modes = new Rates(panel.DisplayName); current.Hz = modes.Current; }
+            try { modes = new Rates(panel); current.Hz = modes.Current; }
             catch (Exception) { }
         }
         var baseline = temporary ?? current.Copy();
         var applied = next == null ? null : next.Copy();
+        if (applied != null && !ExtendedControls)
+        {
+            applied.Color = 0;
+            if (applied.Brightness < 0 && applied.Hz == 0)
+                throw new InvalidOperationException("Этот монитор не поддерживает профиль только с цветом.");
+        }
         string warning = null;
         if (applied != null && applied.Hz != 0 && applied.Hz != current.Hz &&
             (modes == null || baseline.Hz == 0 || !modes.Options.Contains(applied.Hz) || !Approved(modes.Resolution, applied.Hz)))
@@ -143,12 +150,12 @@ partial class Luma
             }
             if (tone || lightChange)
             {
-                using (var panel = new Panel())
+                using (var panel = new Panel(selectedMonitor))
                 {
                     writing = true;
                     if (tone) WriteChecked(panel, Panel.ColorPreset, desired.Color);
                     if (lightChange || tone && desired.Brightness >= 0)
-                        WriteChecked(panel, Panel.Brightness, desired.Brightness);
+                        desired.Brightness = WriteChecked(panel, Panel.Brightness, desired.Brightness);
                 }
             }
         }
@@ -159,7 +166,7 @@ partial class Luma
             {
                 try
                 {
-                    using (var panel = new Panel())
+                    using (var panel = new Panel(selectedMonitor))
                     {
                         if (tone) panel.Write(Panel.ColorPreset, current.Color);
                         if (lightChange) panel.Write(Panel.Brightness, current.Brightness);
@@ -171,7 +178,7 @@ partial class Luma
         }
         if (hz)
         {
-            try { using (var panel = new Panel()) modes = new Rates(panel.DisplayName); }
+            try { using (var panel = new Panel(selectedMonitor)) modes = new Rates(panel); }
             catch (Exception) { modes = null; }
         }
         if (desired.Brightness >= 0) current.Brightness = desired.Brightness;

@@ -16,6 +16,7 @@ partial class Luma
 
     void SetupAutomation()
     {
+        setScheduledColor = SetScheduledColor;
         scheduleTimer.Tick += async delegate { await ScheduleTick(DateTime.Now, ReadScheduled, WriteScheduled); };
         On("ScheduleAction", delegate
         {
@@ -121,7 +122,7 @@ partial class Luma
             if (fade == null)
             {
                 int mode = plan.Current(now).Color;
-                if (mode != 0)
+                if (mode != 0 && ExtendedControls)
                 {
                     int resultColor = await setScheduledColor(mode);
                     if (generation != scheduleGeneration) return;
@@ -165,32 +166,37 @@ partial class Luma
         }
     }
 
-    Func<int, Task<int>> setScheduledColor = mode => Task.Run(() =>
-    {
-        using (var panel = new Panel())
-        {
-            if (Read(panel, Panel.ColorPreset) == mode) return mode;
-            return WriteChecked(panel, Panel.ColorPreset, mode);
-        }
-    });
-
-    static Task<int> ReadScheduled()
+    Func<int, Task<int>> setScheduledColor;
+    Task<int> SetScheduledColor(int mode)
     {
         return Task.Run(() =>
         {
-            using (var panel = new Panel()) return Read(panel, Panel.Brightness);
+            using (var panel = new Panel(selectedMonitor))
+            {
+                if (Read(panel, Panel.ColorPreset) == mode) return mode;
+                return WriteChecked(panel, Panel.ColorPreset, mode);
+            }
         });
     }
 
-    static Task<int> WriteScheduled(int target)
+    Task<int> ReadScheduled()
     {
         return Task.Run(() =>
         {
-            using (var panel = new Panel())
+            using (var panel = new Panel(selectedMonitor)) return Read(panel, Panel.Brightness);
+        });
+    }
+
+    Task<int> WriteScheduled(int target)
+    {
+        return Task.Run(() =>
+        {
+            using (var panel = new Panel(selectedMonitor))
             {
                 if (!panel.Write(Panel.Brightness, target)) return -1;
                 Thread.Sleep(65);
-                return Read(panel, Panel.Brightness);
+                int result = Read(panel, Panel.Brightness);
+                return result >= 0 && result == panel.Expected(Panel.Brightness, target) ? target : -1;
             }
         });
     }

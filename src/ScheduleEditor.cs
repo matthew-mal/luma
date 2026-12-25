@@ -228,6 +228,8 @@ partial class Luma
             colorButton.Foreground = Paint(row.Color == 0 ? "#B6BFCE" : row.Color == 4 ? "#FFCB6D" : "#B7CBFF");
         };
         render();
+        colorButton.IsEnabled = ExtendedControls;
+        if (!ExtendedControls) colorButton.Content = "—";
         colorButton.Click += delegate
         {
             int index = Array.IndexOf(profileColors, row.Color);

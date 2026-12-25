@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
+using System.Linq;
 
 sealed class Panel : IDisposable
 {
@@ -78,38 +79,94 @@ sealed class Panel : IDisposable
     bool found;
     public string DisplayName { get; private set; }
 
-    public Panel()
+    public MonitorTarget Target { get; private set; }
+
+    // Resolve the interface every time. Windows may reuse DISPLAY1 for a different device.
+    static Dictionary<MonitorTarget, IntPtr> Enumerate()
     {
+        var result = new Dictionary<MonitorTarget, IntPtr>();
         EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate (IntPtr m, IntPtr dc, IntPtr rect, IntPtr data)
         {
             Info i = new Info();
             i.size = Marshal.SizeOf(i);
-            Device d = new Device();
-            d.size = Marshal.SizeOf(d);
-            if (!GetMonitorInfo(m, ref i) || !EnumDisplayDevices(i.device, 0, ref d, 0))
-                return true;
-            if (!d.id.StartsWith(@"MONITOR\MSI3BC8\", StringComparison.OrdinalIgnoreCase))
-                return true;
-            uint n;
-            bool got = GetNumberOfPhysicalMonitorsFromHMONITOR(m, out n);
-            if (!got || n != 1)
-                return true;
-            Physical[] a = new Physical[n];
-            if (!GetPhysicalMonitorsFromHMONITOR(m, n, a))
-                return true;
-            found = true;
-            handle = a[0].h;
-            DisplayName = i.device;
-            return false;
+            if (!GetMonitorInfo(m, ref i)) return true;
+            var paths = new List<string>();
+            for (uint index = 0; index < 64; index++)
+            {
+                var d = new Device();
+                d.size = Marshal.SizeOf(d);
+                if (!EnumDisplayDevices(i.device, index, ref d, 1)) break;
+                if ((d.flags & 1) != 0 && !string.IsNullOrEmpty(d.id)) paths.Add(d.id);
+            }
+            uint count;
+            bool ambiguous = paths.Count > 1 || GetNumberOfPhysicalMonitorsFromHMONITOR(m, out count) && count > 1;
+            foreach (var path in paths)
+            {
+                var target = MonitorTarget.FromPath(path, i.device, (i.flags & 1) != 0, ambiguous);
+                if (target != null) result.Add(target, m);
+            }
+            return true;
         }, IntPtr.Zero);
-        if (!found)
-            throw new Exception("Не найден MSI MAG 245F X24. Проверьте подключение.");
+        return result;
+    }
+
+    public static MonitorTarget[] Devices()
+    {
+        return Enumerate().Keys.OrderBy(x => x.Device).ToArray();
+    }
+
+    public Panel(MonitorTarget target)
+    {
+        var devices = Enumerate();
+        var match = devices.Keys.FirstOrDefault(x => target != null && x.Id == target.Id);
+        if (match == null || !target.On(devices.Keys, match.Device))
+            throw new InvalidOperationException("Монитор недоступен. Проверьте подключение или выберите другой экран.");
+        Target = match;
+        DisplayName = match.Device;
+        var monitor = devices[match];
+        uint count;
+        if (!GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, out count) || count != 1) return;
+        var physical = new Physical[1];
+        if (!GetPhysicalMonitorsFromHMONITOR(monitor, 1, physical)) return;
+        handle = physical[0].h;
+        found = true;
+    }
+
+    internal static int Percent(int raw, int max)
+    {
+        return max <= 0 || max > 65535 || raw < 0 || raw > max ? -1 :
+            (int)Math.Round(100.0 * raw / max, MidpointRounding.AwayFromZero);
+    }
+
+    internal static int Raw(int percent, int max)
+    {
+        return percent < 0 || percent > 100 || max <= 0 || max > 65535 ? -1 :
+            (int)Math.Round((double)percent * max / 100, MidpointRounding.AwayFromZero);
+    }
+
+    internal static bool Supports(bool extended, byte code)
+    {
+        return code == Brightness || extended && (code == ColorPreset || code == OsdLanguage);
+    }
+
+    int maximum;
+    public int Expected(byte code, int value)
+    {
+        return code == Brightness ? Percent(Raw(value, maximum), maximum) : value;
     }
 
     public int Read(byte code, out int max)
     {
+        max = 0;
+        if (!found || !Supports(Target.Extended, code)) return -1;
         uint t, v, x;
         bool ok = GetVCPFeatureAndVCPFeatureReply(handle, code, out t, out v, out x);
+        if (code == Brightness)
+        {
+            int level = ok ? Percent((int)v,(int)x) : -1;
+            if (level >= 0) { maximum = (int)x; max = 100; }
+            return level;
+        }
         max = (int)x;
         return ok ? (int)v : -1;
     }
@@ -118,13 +175,15 @@ sealed class Panel : IDisposable
     static extern bool SetVCPFeature(IntPtr h, byte code, uint value);
     public bool Write(byte code, int value)
     {
-        if (!found || value < 0)
+        if (!found || value < 0 || !Supports(Target.Extended, code))
             return false;
         switch (code)
         {
             case Brightness:
-                if (value > 100)
-                    return false;
+                int ignored;
+                if (maximum == 0 && Read(Brightness, out ignored) < 0) return false;
+                value = Raw(value, maximum);
+                if (value < 0) return false;
                 break;
             case ColorPreset:
                 if (value != 4 && value != 5 && value != 8 && value != 11)

@@ -38,17 +38,17 @@ sealed class Preferences
         catch (Exception) { return new Preferences(); }
     }
 
-    static XElement LoadXml(string path)
+    internal static XElement LoadXml(string path)
     {
         var settings = new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit,
-            XmlResolver = null, IgnoreWhitespace = true, MaxCharactersInDocument = 524288 };
+            XmlResolver = null, IgnoreWhitespace = true, MaxCharactersInDocument = 4194304 };
         using (var stream = File.OpenRead(path))
         using (var reader = System.Xml.XmlReader.Create(stream, settings)) return XElement.Load(reader);
     }
 
-    public static Preferences Import(string path)
+    public static Preferences Import(string path, string id = null)
     {
-        var xml = LoadXml(path);
+        var xml = MonitorBook.Portable(LoadXml(path), id);
         if (xml.Name != "luma") throw new InvalidDataException("Выберите файл настроек Luma.");
         var p = ReadXml(xml);
         var check = p.ToXml();
@@ -63,7 +63,7 @@ sealed class Preferences
         return p;
     }
 
-    static Preferences ReadXml(XElement xml)
+    internal static Preferences ReadXml(XElement xml)
     {
         var p = new Preferences();
         p.Look = Appearance.Read(xml.Element("appearance"));
@@ -129,7 +129,7 @@ sealed class Preferences
         return int.TryParse((string)node.Attribute(key), out n) && n >= min && n <= max ? n : fallback;
     }
 
-    XElement ToXml()
+    internal XElement ToXml()
     {
         var xml = new XElement("luma", new XAttribute("autoHide", AutoHide),
             new XAttribute("hotkeys", KeysEnabled), new XAttribute("step", Step),
@@ -148,9 +148,10 @@ sealed class Preferences
         return xml;
     }
 
-    public void Save(string path)
+    public void Save(string path, MonitorBook book = null)
     {
         var xml = ToXml();
+        if (book != null && book.Id != null) xml.Add(book.Xml());
         string folder = Path.GetDirectoryName(path);
         Directory.CreateDirectory(folder);
         string temp = Path.Combine(folder, Path.GetRandomFileName());

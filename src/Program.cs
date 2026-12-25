@@ -8,7 +8,7 @@ using Drawing = System.Drawing;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Luma")]
-[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
 [assembly: AssemblyProduct("Luma")]
 partial class Luma
 {
@@ -44,7 +44,7 @@ partial class Luma
             widget.tray = new Forms.NotifyIcon
             {
                 Icon = Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),
-                Text = "Luma · MSI MAG 245F X24",
+                Text = "Luma",
                 Visible = true
             };
             var menu = new Forms.ContextMenuStrip();

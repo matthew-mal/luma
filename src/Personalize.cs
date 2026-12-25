@@ -116,7 +116,13 @@ partial class Luma
         Get<Viewbox>("Preview").Child = frame;
         if (returnToPanel || tray != null)
         {
-            var area = SystemParameters.WorkArea;
+            var area = SelectedArea();
+            if (selectedMonitor != null && !selectedMonitor.Primary && double.IsNaN(settings.Left))
+            {
+                settings.WindowStartupLocation = WindowStartupLocation.Manual;
+                settings.Left = area.Left + (area.Width - settings.Width)/2;
+                settings.Top = area.Top + (area.Height - settings.Height)/2;
+            }
             if (!double.IsNaN(settings.Left))
             {
                 settings.Left = Clamp(settings.Left, area.Left, area.Right - settings.Width);
