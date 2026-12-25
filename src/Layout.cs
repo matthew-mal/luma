@@ -52,6 +52,7 @@ partial class Luma
     void LayoutPanel(Appearance a, int hidden)
     {
         bool mini = a.Mode == 2, compact = a.Mode == 1;
+        RenderGroup();
         var root = Get<Border>("Surface");
         root.Width = mini ? 294 : compact ? 342 : 372;
         root.Padding = mini ? new Thickness(16,12,16,12) : compact ? new Thickness(14) : new Thickness(19,15,19,14);

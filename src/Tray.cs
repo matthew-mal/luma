@@ -20,6 +20,8 @@ partial class Luma
     {
         trayMenu = menu;
         SetupScreenTray(menu);
+        menu.Items.Add("Круговое меню", null, delegate { OpenRing(false); });
+        menu.Items.Add("Снять затемнение", null, delegate { Emergency(); });
         originalIcon = tray.Icon;
         var modes = new Forms.ToolStripMenuItem("Вид панели");
         for (int i = 0; i < Appearance.Modes.Length; i++)

@@ -62,7 +62,7 @@ sealed class AppObservation
         return r.left <= area.Left && r.top <= area.Top && r.right >= area.Right && r.bottom >= area.Bottom;
     }
 
-    public static AppObservation Read()
+    public static AppObservation Read(bool all = true)
     {
         var result = new AppObservation();
         var window = GetForegroundWindow();
@@ -74,7 +74,17 @@ sealed class AppObservation
             session = current.SessionId;
             result.OwnWindow = current.Id == id;
         }
-        foreach (var process in Process.GetProcesses())
+        if (!all)
+        {
+            if (id > 0)
+            {
+                try { using (var app = Process.GetProcessById(id)) result.Foreground = app.ProcessName; }
+                catch (ArgumentException) { }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+            }
+        }
+        else foreach (var process in Process.GetProcesses())
         {
             using (process)
             {

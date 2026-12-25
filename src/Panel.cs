@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Linq;
 
-sealed class Panel : IDisposable
+sealed partial class Panel : IDisposable
 {
     public const byte Brightness = 0x10, ColorPreset = 0x14, OsdLanguage = 0xCC;
     // MSI MAG 245F X24 (MSI3BC8) replies to VCP 0x14 with different

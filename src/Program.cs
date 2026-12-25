@@ -8,7 +8,7 @@ using Drawing = System.Drawing;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Luma")]
-[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
 [assembly: AssemblyProduct("Luma")]
 partial class Luma
 {
@@ -65,6 +65,7 @@ partial class Luma
             });
             app.Exit += delegate
             {
+                widget.StopStudio();
                 widget.StopDesktop();
                 widget.CancelOnExit();
                 widget.scheduleTimer.Stop();
@@ -82,6 +83,7 @@ partial class Luma
                 if (!silent)
                     widget.Reopen();
                 widget.StartDesktop();
+                widget.StartStudio(token);
                 if (ready != null)
                 {
                     ready.Set();

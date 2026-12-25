@@ -27,7 +27,7 @@ partial class Luma
         RenderPresets();
         RenderPanel();
         ApplyLook();
-        keys = new Hotkeys(win, HotkeyPressed, ApplyProfile);
+        keys = new Hotkeys(win, HotkeyPressed, ApplyProfile, () => OpenRing(false), Emergency);
         RegisterKeys();
     }
 
@@ -132,6 +132,7 @@ partial class Luma
     void Capture(string name)
     {
         capture = name;
+        if (ringChord != 0) Get<Button>("RingKey").Content = name == "RingKey" ? "Нажмите клавиши…" : Hotkeys.Describe(ringChord);
         Get<Button>("Brighter").Content = name == "Brighter" ? "Нажмите клавиши…" : Hotkeys.Describe(brighter);
         Get<Button>("Dimmer").Content = name == "Dimmer" ? "Нажмите клавиши…" : Hotkeys.Describe(dimmer);
         if (draft != null)
@@ -154,7 +155,9 @@ partial class Luma
             Notice("Используйте Ctrl или Alt с буквой, цифрой, стрелкой, PgUp, PgDn или F1–F11.");
             return true;
         }
-        if (capture == "Brighter") brighter = value;
+        if (value == Hotkeys.Rescue) { Notice("Сочетание зарезервировано для отключения затемнения."); return true; }
+        if (capture == "RingKey") ringChord = value;
+        else if (capture == "Brighter") brighter = value;
         else if (capture == "ProfileKey" && draft != null) draft.Key = value;
         else dimmer = value;
         Capture(null);
@@ -202,6 +205,8 @@ partial class Luma
 
     void CloseSettings()
     {
+        CloseRing();
+        if (breakPreview) CloseBreak();
         if (indicator != null && indicator.IsHitTestVisible) { fadeOut.Stop(); indicator.Hide(); }
         editing = false;
         capture = null;
@@ -248,7 +253,7 @@ partial class Luma
         if (!SaveLook(options)) return;
         if (!ReadIdle(options.Extra)) return;
         ReadExtras(options.Extra);
-        if (!ReadProfiles(options) || !ReadRules(options)) return;
+        if (!ReadProfiles(options) || !ReadRules(options) || !ReadStudio(options)) return;
         if (keys != null)
         {
             string conflict = keys.Apply(options);
@@ -277,6 +282,8 @@ partial class Luma
             return;
         }
         bool planChanged = !preferences.Plan.SameAs(options.Plan);
+        bool shadeChanged = preferences.Tools.Dark != options.Tools.Dark || preferences.Tools.Clock != options.Tools.Clock ||
+            preferences.Tools.Night != options.Tools.Night || preferences.Tools.Shade != options.Tools.Shade;
         monitors = updatedBook;
         preferences = options;
         UpdateMonitorTitle();
@@ -289,6 +296,8 @@ partial class Luma
         RenderPresets();
         RenderPanel();
         CloseSettings();
+        if (shadeChanged) shadeSuspended = false;
+        RefreshStudio();
         if (nightOn) ChangeTemporary(null, true);
     }
 }

@@ -41,6 +41,7 @@ partial class Luma
         LoadRules(options);
         LoadIdle(options.Extra);
         LoadExtras(options.Extra);
+        LoadStudio(options.Tools);
         EndLook();
     }
 

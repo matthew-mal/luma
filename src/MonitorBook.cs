@@ -27,6 +27,12 @@ sealed class MonitorBook
         return slots.Elements("screen").FirstOrDefault(e => (string)e.Attribute("id") == key);
     }
 
+    public Preferences For(string id)
+    {
+        var element = Find(id);
+        return element == null ? null : Preferences.ReadXml(element.Element("luma"));
+    }
+
     public string Title(MonitorTarget target)
     {
         var entry = Find(target.Id);
@@ -73,6 +79,7 @@ sealed class MonitorBook
         // Appearance and update frequency belong to the app. Hardware rules belong to a display.
         prefs.Look = active.Look.Copy();
         prefs.Extra.Hours = active.Extra.Hours;
+        prefs.Tools.CopyGlobal(active.Tools);
         Bind(next, legacy);
         Rename(alias);
         return prefs;

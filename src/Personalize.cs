@@ -19,8 +19,8 @@ partial class Luma
         get { return editing && lookDraft != null ? sections.Where(s => s.Value.IsChecked != true).Sum(s => s.Key) : preferences.Hidden; }
     }
 
-    static readonly string[] pages = { "General", "Look", "Panel", "Tray", "Keys", "Profile", "Rule", "Schedule", "Idle", "Alerts", "Health", "Versions", "Files", "About" };
-    static readonly string[] pageLabels = { "Основные", "Оформление", "Панель", "Трей и мышь", "Горячие клавиши", "Профили", "Автоматизация", "Расписание", "Бездействие", "Уведомления", "Диагностика", "Обновления", "Копии и импорт", "О программе" };
+    static readonly string[] pages = { "General", "Look", "Panel", "Tray", "Keys", "Profile", "Rule", "Schedule", "Idle", "Alerts", "Group", "Shade", "Radial", "Video", "Break", "Stats", "Health", "Versions", "Files", "About" };
+    static readonly string[] pageLabels = { "Основные", "Оформление", "Панель", "Трей и мышь", "Горячие клавиши", "Профили", "Автоматизация", "Расписание", "Бездействие", "Уведомления", "Мониторы", "Затемнение", "Круговое меню", "Кино", "Перерывы", "Статистика", "Диагностика", "Обновления", "Копии и импорт", "О программе" };
     static readonly string[] keywords = {
         "автозагрузка запуск положение курсор края закрепить поверх скрывать задержка пресеты яркости",
         "темы цвет прозрачность стекло acrylic тень анимации акцент ползунок hex палитра светлая тёмная oled",
@@ -28,7 +28,7 @@ partial class Luma
         "мышь колесико колёсико клик действия значок иконка процент",
         "клавиатура сочетание шаг ярче темнее", "игры монитор герцовка цвет температура",
         "приложения ночной режим правила exe задержка игры полный экран исключения", "график автояркость дни неделя будни переход температура восход закат город солнце", "простой затемнение игры видео исключения",
-        "индикатор osd положение уведомления размер", "монитор отчёт подключение ddc ошибки", "github версия откат история проверка", "резерв экспорт xml восстановить", "версия обновления github"
+        "индикатор osd положение уведомления размер", "яркость группа связать курсор синхронизация поправка определить фон", "чёрный слой экран яркость ночь фильтр", "радиальное горячая клавиша быстрое меню", "видео фильм плеер браузер", "отдых глаза напоминание таймер", "история активность график яркости время", "монитор отчёт подключение ddc ошибки контраст резкость rgb hdmi питание", "github версия откат история проверка", "резерв экспорт xml восстановить", "версия обновления github"
     };
 
     void SetupPersonalization()
@@ -49,7 +49,7 @@ partial class Luma
             if (e.LeftButton == MouseButtonState.Pressed) settings.DragMove();
         };
         On("CloseEditor", CloseSettings);
-        foreach (var name in new[] { "Look", "Keys", "Idle", "Alerts", "Health", "Versions", "Tray", "About" })
+        foreach (var name in new[] { "Look", "Keys", "Idle", "Alerts", "Group", "Shade", "Radial", "Video", "Break", "Stats", "Health", "Versions", "Tray", "About" })
             On(name + "Tab", () => OpenTab(name));
         var search = Get<TextBox>("Search");
         search.TextChanged += delegate
@@ -182,6 +182,8 @@ partial class Luma
         filling = true;
         switch (activeTab)
         {
+            case "Group": case "Shade": case "Radial": case "Video": case "Break": case "Stats":
+                LoadStudio(defaults.Tools, activeTab); break;
             case "Rule": LoadRules(defaults); break;
             case "Profile": drafts.Clear(); EditProfile(null); break;
             case "Idle": LoadIdle(defaults.Extra); break;

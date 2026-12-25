@@ -45,6 +45,9 @@ partial class Luma
         if (message == 0x218 && (param.ToInt32() == 18 || param.ToInt32() == 7) ||
             message == 0x7e || message == 0x219 && param.ToInt32() == 7)
         {
+            peers.Clear();
+            attached = new MonitorTarget[0];
+            scanAt = DateTime.MinValue;
             delay = 2;
             reconnectAt = DateTime.Now.AddSeconds(delay);
             lastTick = DateTime.MinValue;
@@ -73,6 +76,7 @@ partial class Luma
     void DesktopTick(DateTime now)
     {
         WatchSystemTheme();
+        StudioTick(now);
         CheckIdle(now);
         PollHold(now);
         CheckRules(now);

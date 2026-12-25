@@ -66,6 +66,10 @@ partial class Luma
         ShowSection("Defaults", section != "Files" && section != "About" && section != "Health");
         if (section == "Rule") RenderRules();
         if (section == "Health") ShowReport();
+        if (section == "Video") CinemaChoices();
+        if (section == "Radial") RingChoices();
+        if (section == "Stats") DrawUsage();
+        Get<Button>(section + "Tab").BringIntoView();
         if (section == "Versions") ShowVersions();
         Get<Button>("Defaults").ToolTip = section == "Profile" ? "Очистить список профилей после сохранения" :
             "Сбросить текущую вкладку, не меняя автозапуск";

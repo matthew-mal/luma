@@ -59,7 +59,10 @@ sealed class Hotkeys : IDisposable
 {
     const int UpId = 101, DownId = 102, WmHotkey = 0x312;
     readonly HwndSource source;
-    const int FirstProfile = 201;
+    const int FirstProfile = 201, RingId = 103, RescueId = 104;
+    public static readonly int Rescue = Chord(7, 0x7a);
+    public bool RescueBound { get; private set; }
+    readonly Action ring, clearDim;
     readonly Action<int> adjust, select;
 
     [DllImport("user32.dll")]
@@ -67,12 +70,15 @@ sealed class Hotkeys : IDisposable
     [DllImport("user32.dll")]
     static extern bool UnregisterHotKey(IntPtr hwnd, int id);
 
-    public Hotkeys(Window window, Action<int> adjust, Action<int> select)
+    public Hotkeys(Window window, Action<int> adjust, Action<int> select, Action ring, Action clearDim)
     {
+        this.ring = ring;
+        this.clearDim = clearDim;
         this.adjust = adjust;
         this.select = select;
         source = HwndSource.FromHwnd(new WindowInteropHelper(window).EnsureHandle());
         source.AddHook(Receive);
+        RescueBound = Bind(RescueId, Rescue);
     }
 
     // Alt = 1, Control = 2, Shift = 4 in WPF and Win32.
@@ -108,12 +114,13 @@ sealed class Hotkeys : IDisposable
 
     bool Bind(int id, int chord)
     {
-        return Valid(chord) && RegisterHotKey(source.Handle, id, chord >> 16, chord & 0xffff);
+        return Valid(chord) && RegisterHotKey(source.Handle, id, (chord >> 16) | (id == RingId ? 0x4000 : 0), chord & 0xffff);
     }
 
     public string Apply(Preferences p)
     {
         Clear();
+        if (!RescueBound) RescueBound = Bind(RescueId, Rescue);
         for (int i = 0; i < p.Profiles.Count; i++)
         {
             int chord = p.Profiles[i].Key;
@@ -123,6 +130,7 @@ sealed class Hotkeys : IDisposable
                 return Describe(chord);
             }
         }
+        if (p.Tools.Ring && !Bind(RingId, p.Tools.Key)) { Clear(); return Describe(p.Tools.Key); }
         if (!p.KeysEnabled) return null;
         if (!Bind(UpId, p.Brighter)) { Clear(); return Describe(p.Brighter); }
         if (!Bind(DownId, p.Dimmer))
@@ -135,7 +143,9 @@ sealed class Hotkeys : IDisposable
 
     IntPtr Receive(IntPtr hwnd, int message, IntPtr id, IntPtr data, ref bool handled)
     {
-        if (message == WmHotkey && (id.ToInt32() == UpId || id.ToInt32() == DownId))
+        if (message == WmHotkey && id.ToInt32() == RescueId) { handled = true; clearDim(); }
+        else if (message == WmHotkey && id.ToInt32() == RingId) { handled = true; ring(); }
+        else if (message == WmHotkey && (id.ToInt32() == UpId || id.ToInt32() == DownId))
         {
             handled = true;
             adjust(id.ToInt32() == UpId ? 1 : -1);
@@ -151,14 +161,22 @@ sealed class Hotkeys : IDisposable
     public void Clear()
     {
         if (source.IsDisposed) return;
+        UnregisterHotKey(source.Handle, RingId);
         UnregisterHotKey(source.Handle, UpId);
         UnregisterHotKey(source.Handle, DownId);
         for (int i = 0; i < Profile.Limit; i++) UnregisterHotKey(source.Handle, FirstProfile + i);
     }
 
-    public void Dispose()
+    public void ReleaseForUpdate()
     {
         Clear();
+        if (RescueBound && !source.IsDisposed) UnregisterHotKey(source.Handle, RescueId);
+        RescueBound = false;
+    }
+
+    public void Dispose()
+    {
+        ReleaseForUpdate();
         if (!source.IsDisposed) source.RemoveHook(Receive);
     }
 }

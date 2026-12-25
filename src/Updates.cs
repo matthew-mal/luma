@@ -136,6 +136,8 @@ partial class Luma
         }
         installing = true;
         updateTimer.Stop();
+        while (backgroundBusy) await Task.Delay(60);
+        SaveUsage();
         ClosePicker();
         RenderUpdates(null);
         UpdateMessage(null);
@@ -148,7 +150,8 @@ partial class Luma
             Backup("update");
             if (beforeIdle >= 0) await RestoreIdle();
             if (temporary != null) await ReleaseTemporary();
-            if (keys != null) keys.Clear();
+            DrawShades(DateTime.Now);
+            if (keys != null) keys.ReleaseForUpdate();
             await Task.Run(() => UpdateInstaller.Install(data, target, hidden));
             Application.Current.Shutdown();
         }

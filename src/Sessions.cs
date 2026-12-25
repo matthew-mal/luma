@@ -26,16 +26,18 @@ partial class Luma
     {
         if (hold != null || nightOn || observing || ModeBusy() || now < retryRule) return;
         var options = preferences;
-        if ((!options.Automatic || options.Rules.Count == 0) && activeRule == null) return;
+        bool rules = options.Automatic && options.Rules.Any(r => !r.Disabled);
+        if (!rules && !options.Tools.Video && activeRule == null) return;
         observing = true;
         try
         {
             AppRule next = null;
-            if (options.Automatic && options.Rules.Count > 0)
+            if (rules || options.Tools.Video)
             {
-                var state = await Task.Run(() => AppObservation.Read());
+                bool all = rules && (activeRule != null || options.Rules.Any(r => !r.Disabled && r.Trigger == AppRule.Running));
+                var state = await Task.Run(() => AppObservation.Read(all));
                 if (options != preferences || hold != null || nightOn || ModeBusy()) return;
-                next = state.Match(options.Rules, activeRule, options.Extra.Exceptions);
+                next = MatchSession(state, rules);
             }
             int wait = activeRule == null ? options.Delay : next == null ? options.Extra.ExitDelay :
                 Math.Max(options.Delay, options.Extra.ExitDelay);
@@ -228,6 +230,7 @@ partial class Luma
             else if (!night) beforeNight = null;
             hold = starting;
             activeRule = rule;
+            if (rule != null) CountSwitch();
             LogEvent(target == null ? "Возврат настроек" : night ? "Ночной режим" : hold != null ? "Временный профиль" : "Автопрофиль");
             nightOn = night;
             modeWarning = change.Warning;
@@ -276,7 +279,7 @@ partial class Luma
     {
         if (closing) return;
         closing = true;
-        while (busy) await Task.Delay(60);
+        while (busy || backgroundBusy) await Task.Delay(60);
         try { await RestoreIdle(); } catch (Exception) { LogEvent("Не удалось вернуть яркость"); }
         if (temporary != null) await SwitchMode(null, null, false);
         app.Shutdown();
@@ -285,6 +288,7 @@ partial class Luma
     string Reason()
     {
         if (hold != null) return hold.Label(DateTime.Now);
+        if (activeRule != null && activeRule == videoRule) return "Кино · на весь экран";
         if (activeRule != null && activeRule.Trigger == AppRule.AnyFull) return "Полноэкранное приложение";
         if (nightOn) return "Ночной режим · вручную";
         if (activeRule != null) return activeRule.App + ".exe · " + AppRule.Labels[activeRule.Trigger];

@@ -115,6 +115,7 @@ partial class Luma
         SetupLayout();
         SetupMotion();
         SetupExtras();
+        SetupStudio();
         UpdateMonitorTitle();
         Enable(false);
     }
@@ -132,6 +133,7 @@ partial class Luma
     {
         int value = (int)light.Value;
         Get<TextBlock>("MiniValue").Text = Get<TextBlock>("LightValue").Text = value + "%";
+        if (ringLevel != null) ringLevel.Text = value + "%";
         Get<Slider>("MiniSlider").Value = value;
         int i = 0;
         foreach (Button b in Get<System.Windows.Controls.Primitives.UniformGrid>("Presets").Children)
@@ -271,6 +273,7 @@ partial class Luma
             if (values[Panel.Brightness] < 0 && ExtendedControls) ScheduleReconnect();
             else ConnectionReady();
             if (editing && draft != null) ProfileOptions();
+            RenderGroup();
             Status(Connected(), values[Panel.Brightness] < 0 ? "Яркость недоступна. Проверьте DDC/CI в меню монитора и HDR." : modeWarning);
         }
         catch (Exception e)

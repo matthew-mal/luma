@@ -6,6 +6,7 @@ using System.Xml.Linq;
 
 sealed class Preferences
 {
+    public Studio Tools = new Studio();
     public Comfort Extra = new Comfort();
     public Appearance Look = new Appearance();
     public const int Activity = 64, Brightness = 128;
@@ -53,6 +54,7 @@ sealed class Preferences
         var p = ReadXml(xml);
         var check = p.ToXml();
         // Compare with a normalized export so that malformed values cannot silently reset settings.
+        if (xml.Element("studio") == null) check.Element("studio").Remove();
         if (xml.Element("comfort") == null) check.Element("comfort").Remove();
         if (xml.Element("appearance") == null) check.Element("appearance").Remove();
         if (xml.Element("automation") == null) check.Element("automation").Remove();
@@ -119,6 +121,7 @@ sealed class Preferences
                 catch (ArgumentException) { }
             }
         }
+        p.Tools = Studio.Read(xml.Element("studio"));
         p.Extra = Comfort.Read(xml.Element("comfort"), p.Delay);
         return p;
     }
@@ -145,6 +148,7 @@ sealed class Preferences
             Rules.Select(r => r.ToXml())));
         xml.Add(Look.ToXml());
         xml.Add(Extra.Xml());
+        xml.Add(Tools.Xml());
         return xml;
     }
 

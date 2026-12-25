@@ -125,13 +125,16 @@ partial class Luma
         if (checking || busy || trial != 0 || pending.Count != 0 || brightnessDelta != 0) return;
         installing = true;
         updateTimer.Stop();
+        while (backgroundBusy) await Task.Delay(60);
+        SaveUsage();
         try
         {
             byte[] data, xml;
             if (new PreviousBuild(exePath).Read(out data, out xml) != target || target >= Releases.Installed)
                 throw new InvalidDataException();
             CloseSettings();
-            if (keys != null) keys.Clear();
+            DrawShades(DateTime.Now);
+            if (keys != null) keys.ReleaseForUpdate();
             if (beforeIdle >= 0) await RestoreIdle();
             if (temporary != null) await ReleaseTemporary();
             Enable(false);

@@ -60,6 +60,10 @@ partial class Luma
         string title = ScreenName;
         win.Title = "Luma · " + title;
         Get<TextBlock>("ScreenTitle").Text = title;
+        Get<Expander>("Advanced").IsExpanded = false;
+        Get<StackPanel>("DeviceFields").Children.Clear();
+        ShowSection("Advanced", ExtendedControls);
+        ShowSection("OpenHardware", ExtendedControls);
         Get<Button>("ScreenMenu").ToolTip = title + " · Выбрать монитор";
         Get<TextBlock>("ScreenAbout").Text = title;
         Get<TextBlock>("ScreenReport").Text = selectedMonitor == null ? title :
@@ -116,7 +120,7 @@ partial class Luma
         }
         Get<TextBlock>("ScreenHint").Text = devices.Length == 0 ? "Нет доступных экранов. Проверьте подключение." :
             devices.Any(m => m.Mirrored) ? "Для раздельного управления выберите «Расширить» в Windows." :
-            "Яркость, профили и расписание относятся к выбранному монитору.";
+            "Группы и фоновое расписание доступны в настройках мониторов.";
         ShowSection("MonitorOptions", true);
         Get<ScrollViewer>("MainScroll").ScrollToTop();
         FadeIn(list);
@@ -190,6 +194,7 @@ partial class Luma
             timedPause = true;
             ShowScheduleState(DateTime.Now);
         }
+        RefreshStudio();
         LogEvent("Выбран монитор " + next.Model);
     }
 
@@ -199,14 +204,16 @@ partial class Luma
         changingScreen = true;
         try
         {
-            for (int i = 0; i < 40 && (busy || pending.Count != 0 || brightnessDelta != 0); i++)
+            for (int i = 0; i < 40 && (backgroundBusy || busy || pending.Count != 0 || brightnessDelta != 0); i++)
                 await Task.Delay(50);
-            if (busy || editing || closing || installing || trial != 0 || pending.Count != 0 ||
+            if (backgroundBusy || busy || editing || closing || installing || trial != 0 || pending.Count != 0 ||
                 brightnessDelta != 0 || light.IsMouseCaptureWithin)
             {
                 Status("Переключение отложено", "Дождитесь окончания операции и повторите выбор.");
                 return;
             }
+            groupTimer.Stop();
+            groupLevel = -1;
             var devices = Panel.Devices();
             if (!next.On(devices, next.Device)) throw new IOException("Список экранов изменился.");
             if (next.Id != monitors.Id)

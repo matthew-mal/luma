@@ -65,7 +65,7 @@ partial class Luma
                 apps = await Task.Run(() => AppObservation.Read());
             if (o != preferences.Extra || closing || installing || busy || trial != 0 ||
                 light.IsMouseCaptureWithin || pending.Count > 0 || brightnessDelta != 0) return;
-            bool dim = !editing && ShouldDim(o, InactiveSeconds(), o.ProtectFull && AppObservation.IsFull(), apps);
+            bool dim = !editing && !MovieActive && ShouldDim(o, InactiveSeconds(), o.ProtectFull && AppObservation.IsFull(), apps);
             if (!dim && beforeIdle < 0) return;
             busy = true;
             try

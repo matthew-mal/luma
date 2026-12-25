@@ -191,6 +191,10 @@
           <TextBlock Name="LightValue" Text="—" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{DynamicResource CFFCB6D}" />
         </Grid>
         <Slider Name="Light" Maximum="100" Foreground="{DynamicResource CFFCB6D}" AutomationProperties.Name="Яркость" Margin="0,3,0,14" />
+        <StackPanel Name="GroupBar" Visibility="Collapsed" Margin="0,0,0,8">
+          <Grid><TextBlock Name="GroupName" FontSize="13" Foreground="{DynamicResource CBBC6DA}"/><TextBlock Name="GroupPercent" FontWeight="SemiBold" HorizontalAlignment="Right"/></Grid>
+          <Slider Name="GroupLight" Maximum="100" AutomationProperties.Name="Яркость группы" Margin="0,4,0,0"/>
+        </StackPanel>
         </StackPanel>
         <UniformGrid Name="Presets" Rows="1" Margin="-3,0">
           <Button Name="Night" Content="Ночь  20%" />
