@@ -59,7 +59,7 @@ partial class Luma
     {
         string title = ScreenName;
         win.Title = "Luma · " + title;
-        Get<TextBlock>("ScreenTitle").Text = title;
+        UpdatePercentTitle();
         Get<Expander>("Advanced").IsExpanded = false;
         Get<StackPanel>("DeviceFields").Children.Clear();
         ShowSection("Advanced", ExtendedControls);
@@ -230,6 +230,10 @@ partial class Luma
                 }
                 if (busy || editing || closing || installing || trial != 0 || pending.Count != 0 || brightnessDelta != 0) return;
                 ClosePicker();
+                RestorePolicy();
+                undoLevel=undoLanguage=confirmedLevel=-1;undoColor=undoHz=0;
+                rateCandidate=-1;
+                rateMessage="";
                 ChangeTarget(next);
             }
             Refresh();

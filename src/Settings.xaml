@@ -50,6 +50,11 @@
        <Button Name="AlertsTab" Height="37" Margin="0,1">
         <StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xEA8F;" Width="29" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock Text="Уведомления"/></StackPanel>
        </Button>
+       <Button Name="CenterTab" Height="37" Margin="0,1"><StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xE9D9;" Width="26" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock FontSize="13" Text="Центр управления"/></StackPanel></Button>
+       <Button Name="AutoHzTab" Height="37" Margin="0,1"><StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xE7F4;" Width="26" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock FontSize="13" Text="Авточастота"/></StackPanel></Button>
+       <Button Name="ClockworkTab" Height="37" Margin="0,1"><StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xE916;" Width="26" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock FontSize="13" Text="Таймеры"/></StackPanel></Button>
+       <Button Name="TintTab" Height="37" Margin="0,1"><StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xE706;" Width="26" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock FontSize="13" Text="Температура"/></StackPanel></Button>
+       <Button Name="DockTab" Height="37" Margin="0,1"><StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xE8B5;" Width="26" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock FontSize="13" Text="Floating Dock"/></StackPanel></Button>
        <Button Name="AdaptTab" Height="37" Margin="0,1"><StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xE706;" Width="29" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock Text="Адаптация"/></StackPanel></Button>
        <Button Name="BuilderTab" Height="37" Margin="0,1"><StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xE8B1;" Width="29" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock Text="Условия"/></StackPanel></Button>
        <Button Name="LabTab" Height="37" Margin="0,1"><StackPanel Orientation="Horizontal" Width="162"><TextBlock Text="&#xE91B;" Width="29" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock Text="Изображение"/></StackPanel></Button>
@@ -84,15 +89,84 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <ScrollViewer Name="PreferencesPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="24,0,12,0">
        <StackPanel Margin="0,0,8,10">
+        <StackPanel Name="CenterOptions" Visibility="Collapsed">
+          <TextBlock Text="Сейчас" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <TextBlock Name="NowState" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <Button Name="PauseAll" Content="Приостановить на 1 час" Margin="2,4"/>
+          <TextBlock Text="Приоритет правил" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <TextBlock Text="При совпадении действует верхнее правило. Ручная сцена, таймер профиля и ночной режим всегда выше." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <StackPanel Name="PriorityList"/>
+          <TextBlock Text="Проверить время" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <UniformGrid Columns="2"><TextBox Name="TestTime" Text="22:00" MaxLength="5" Height="32" Background="{DynamicResource C2B303B}" BorderBrush="{DynamicResource C465269}" Foreground="{DynamicResource CF6F7FC}" CaretBrush="{DynamicResource CF6F7FC}" Padding="8,0" VerticalContentAlignment="Center" Margin="2,3"/><Button Name="Simulate" Content="Смоделировать" Margin="2,4"/></UniformGrid>
+          <TextBlock Name="Forecast" Text="Расчёт на сегодня по сохранённым правилам и последнему активному окну. Монитор не изменится." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <TextBlock Text="Последние события" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <TextBlock Name="Trace" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+        </StackPanel>
+        <StackPanel Name="AutoHzOptions" Visibility="Collapsed">
+          <CheckBox Name="Policy" Content="Автоматическая частота обновления"/>
+          <TextBlock Text="Выберите режимы на этом экране. Звёздочка означает, что частоту сначала нужно подтвердить вручную. Полный экран распознаётся по размеру окна." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <StackPanel Name="HzModes"/>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=RateDelay,Path=Value}"/><TextBlock Width="170" Text="Задержка, с"/><Slider Name="RateDelay" Minimum="2" Maximum="60" IsSnapToTickEnabled="True" TickFrequency="1"/></DockPanel>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=RateMin,Path=Value}"/><TextBlock Width="170" Text="Интервал, с"/><Slider Name="RateMin" Minimum="5" Maximum="600" IsSnapToTickEnabled="True" TickFrequency="5"/></DockPanel>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=RateIdle,Path=Value}"/><TextBlock Width="170" Text="Простой, мин"/><Slider Name="RateIdle" Minimum="1" Maximum="120" IsSnapToTickEnabled="True" TickFrequency="1"/></DockPanel>
+          <TextBlock Text="Исключения" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <TextBox Name="SkipRate" Text="" MaxLength="512" Height="32" Background="{DynamicResource C2B303B}" BorderBrush="{DynamicResource C465269}" Foreground="{DynamicResource CF6F7FC}" CaretBrush="{DynamicResource CF6F7FC}" Padding="8,0" VerticalContentAlignment="Center" Margin="2,3"/>
+          <TextBlock Text="Имена программ через запятую. Видеоплееры задаются на вкладке «Кино». Для исключений Luma возвращает исходную частоту." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <Button Name="LockHz" Content="Зафиксировать текущую до выхода" Margin="2,4"/>
+          <TextBlock Name="RateStatus" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+        </StackPanel>
+        <StackPanel Name="ClockworkOptions" Visibility="Collapsed">
+          <TextBlock Text="Таймеры работают до выхода из Luma. Впишите число минут или время в формате ЧЧ:ММ. Выключение потребует подтверждения на ПК." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <TextBlock Text="Действие" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <UniformGrid Name="TimerTypes" Columns="2"/>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=TimedLevel,Path=Value}"/><TextBlock Width="170" Text="Целевая яркость"/><Slider Name="TimedLevel" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1"/></DockPanel>
+          <UniformGrid Columns="2"><TextBox Name="AlarmTime" Text="30" MaxLength="5" Height="32" Background="{DynamicResource C2B303B}" BorderBrush="{DynamicResource C465269}" Foreground="{DynamicResource CF6F7FC}" CaretBrush="{DynamicResource CF6F7FC}" Padding="8,0" VerticalContentAlignment="Center" Margin="2,3"/><Button Name="AddAlarm" Content="+ Запустить" Margin="2,4"/></UniformGrid>
+          <TextBlock Text="Активные таймеры" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <TextBlock Name="AlarmCountdown" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" Margin="2,2,2,8"/>
+          <StackPanel Name="AlarmList"/>
+        </StackPanel>
+        <StackPanel Name="TintOptions" Visibility="Collapsed">
+          <TextBlock Text="Для MSI MAG 245F X24. Сначала выберите цвет «Свой». Значения в Кельвинах приблизительные. Luma меняет усиление RGB относительно сохранённых значений." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=Kelvin,Path=Value}"/><TextBlock Width="170" Text="Оттенок, ≈ K"/><Slider Name="Kelvin" Minimum="2700" Maximum="6500" IsSnapToTickEnabled="True" TickFrequency="100"/></DockPanel>
+          <UniformGrid Name="TintPresets" Columns="5"/>
+          <UniformGrid Columns="2"><Button Name="ApplyTint" Content="Применить" Margin="2,4"/><Button Name="ClearTint" Content="Вернуть RGB" Margin="2,4"/></UniformGrid>
+          <TextBlock Name="TintNote" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <TextBlock Text="Солнечный режим" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <CheckBox Name="SolarWarm" Content="Теплее после заката"/>
+          <TextBlock Text="Укажите город в расписании. После заката Luma за 30 минут перейдёт к выбранному оттенку, после восхода вернёт исходный. Для выхода нажмите «Вернуть RGB» и сохраните настройки." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+        </StackPanel>
+        <StackPanel Name="DockOptions" Visibility="Collapsed">
+          <Button Name="UseDock" Content="Выбрать Floating Dock" Margin="2,4"/>
+          <TextBlock Text="Потяните за солнце для перемещения. Правый клик открывает настройки. Закрепление, привязка к краям и позиция доступны на вкладке «Панель»." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <CheckBox Name="ExpandDock" Content="Раскрывать при наведении"/>
+          <CheckBox Name="TinyDock" Content="Только солнце и процент в покое"/>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=DockAlpha,Path=Value}"/><TextBlock Width="170" Text="В покое, %"/><Slider Name="DockAlpha" Minimum="30" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1"/></DockPanel>
+          <TextBlock Text="Кнопки" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <CheckBox Name="DockOpt0" Content="Частота"/>
+          <CheckBox Name="DockOpt1" Content="Ночной режим"/>
+          <CheckBox Name="DockOpt2" Content="Настройки"/>
+          <TextBlock Text="Избранные настройки" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <TextBlock Text="До шести разделов в меню трея. Нажмите на название, чтобы добавить или убрать." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <UniformGrid Name="FavoriteFields" Columns="2"/>
+        </StackPanel>
         <StackPanel Name="AdaptOptions" Visibility="Collapsed">
           <CheckBox Name="Learn" Content="Учиться на изменениях яркости"/>
           <CheckBox Name="AdaptOn" Content="Применять персональную яркость"/>
-          <TextBlock Text="После трёх дней наблюдений Luma сможет плавно подстраивать яркость. Ручная правка даёт паузу на 45 минут. Обычное расписание имеет приоритет." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <TextBlock Text="Выберите скорость обучения. На уровнях 1, 2 и 3 нужно 5, 3 и 2 дня соответственно. Ручная правка даёт паузу на 45 минут. Обычное расписание имеет приоритет." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
           <TextBlock Text="Яркость в течение дня" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
           <Border Background="{DynamicResource C222833}" CornerRadius="14"><Canvas Name="LearningGraph" Width="376" Height="128"/></Border>
           <UniformGrid Columns="5"><TextBlock Text="00" HorizontalAlignment="Center"/><TextBlock Text="06" HorizontalAlignment="Center"/><TextBlock Text="12" HorizontalAlignment="Center"/><TextBlock Text="18" HorizontalAlignment="Center"/><TextBlock Text="24" HorizontalAlignment="Center"/></UniformGrid>
           <UniformGrid Columns="2"><TextBlock Text="━  Будни" Foreground="{DynamicResource CFFCB6D}"/><TextBlock Text="━  Выходные" Foreground="{DynamicResource CAFC4FF}"/></UniformGrid>
           <TextBlock Name="LearnInfo" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <CheckBox Name="ByApp" Content="Учиться отдельно для приложений"/>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=Sensitivity,Path=Value}"/><TextBlock Width="170" Text="Скорость · 1–3"/><Slider Name="Sensitivity" Minimum="1" Maximum="3" IsSnapToTickEnabled="True" TickFrequency="1"/></DockPanel>
+          <TextBlock Name="LearnProgress" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <UniformGrid Columns="2"><Button Name="AcceptLight" Content="Применить" Margin="2,4"/><Button Name="RejectLight" Content="Пропустить" Margin="2,4"/></UniformGrid>
+          <TextBlock Text="Исправить график" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+          <CheckBox Name="Weekends" Content="Выходные"/>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=EditHour,Path=Value}"/><TextBlock Width="170" Text="Час"/><Slider Name="EditHour" Minimum="0" Maximum="23" IsSnapToTickEnabled="True" TickFrequency="1"/></DockPanel>
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=EditPoint,Path=Value}"/><TextBlock Width="170" Text="Яркость, %"/><Slider Name="EditPoint" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1"/></DockPanel>
+          <UniformGrid Columns="2"><Button Name="SetPoint" Content="Задать точку" Margin="2,4"/><Button Name="ResetPoint" Content="Снять правку" Margin="2,4"/></UniformGrid>
           <Button Name="LearnClear" Content="Сбросить обучение…" Margin="2,4"/>
           <TextBlock Text="Хранится на этом ПК отдельно для каждого монитора. Последнее изменение за час, до 56 дней." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
         </StackPanel>
@@ -140,6 +214,9 @@
         <StackPanel Name="SystemOptions" Visibility="Collapsed">
           <TextBlock Text="Сейчас" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
           <TextBlock Name="Vitals" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <CheckBox Name="MeasurePc" Content="Отчёт CPU и памяти за 24 часа"/>
+          <TextBlock Name="DayReport" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
+          <Button Name="SaveReport" Content="Сохранить отчёт без личных данных" Margin="2,4"/>
           <TextBlock Text="Безопасный запуск" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
           <TextBlock Text="После трёх незавершённых запусков подряд Luma приостановит автоматизацию. Для разового запуска вручную используйте параметр --safe." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
           <TextBlock Name="BootState" Text="" TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
@@ -256,6 +333,8 @@
           <TextBlock Name="EventList" TextWrapping="Wrap" FontSize="13" LineHeight="21" Foreground="{DynamicResource CBBC6DA}"/>
         </StackPanel>
         <StackPanel Name="VersionsOptions" Visibility="Collapsed">
+          <CheckBox Name="Beta" Content="Канал Beta · включая предрелизы"/>
+          <TextBlock Text="Выключено — Stable. Сохраните выбор перед проверкой. Для новых установок через виджет обязательна подпись релиза." TextWrapping="Wrap" Foreground="{DynamicResource CBBC6DA}" LineHeight="19" Margin="2,6,2,10"/>
           <TextBlock Name="VersionInfo" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
           <TextBlock Text="Проверять на GitHub" FontWeight="SemiBold" FontSize="16" Margin="0,15,0,6"/>
           <UniformGrid Name="Intervals" Columns="3" Margin="-3,0"/>
@@ -266,6 +345,7 @@
           </UniformGrid>
           <TextBlock Text="Предыдущая версия" FontWeight="SemiBold" FontSize="16" Margin="0,15,0,6"/>
           <Button Name="Rollback" Content="Вернуться к предыдущей версии"/>
+          <StackPanel Name="OlderSlots"/>
           <TextBlock Text="При откате Luma перезапустится с настройками, сохранёнными перед обновлением. Изменения после него останутся в отдельной копии." TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource CBBC6DA}" Margin="0,4,0,8"/>
           <TextBlock Text="История установок" FontWeight="SemiBold" FontSize="16" Margin="0,15,0,6"/>
           <TextBlock Name="VersionLog" LineHeight="22" TextWrapping="Wrap"/>
@@ -328,11 +408,13 @@
         <UniformGrid Name="Anchors" Columns="2" Margin="-3,0"/>
         <Border Background="{DynamicResource C343A47}" Height="1" Margin="0,13,0,12"/>
         <TextBlock Text="Пресеты яркости" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,6"/>
-        <StackPanel Name="Levels"/>
+                <StackPanel Name="Levels"/>
+        <TextBlock Text="Названия пресетов" FontWeight="SemiBold" FontSize="16" Margin="2,14,2,6"/>
+        <UniformGrid Columns="3"><TextBox Name="PresetName0" Text="" MaxLength="10" Height="32" Background="{DynamicResource C2B303B}" BorderBrush="{DynamicResource C465269}" Foreground="{DynamicResource CF6F7FC}" CaretBrush="{DynamicResource CF6F7FC}" Padding="8,0" VerticalContentAlignment="Center" Margin="2,3"/><TextBox Name="PresetName1" Text="" MaxLength="10" Height="32" Background="{DynamicResource C2B303B}" BorderBrush="{DynamicResource C465269}" Foreground="{DynamicResource CF6F7FC}" CaretBrush="{DynamicResource CF6F7FC}" Padding="8,0" VerticalContentAlignment="Center" Margin="2,3"/><TextBox Name="PresetName2" Text="" MaxLength="10" Height="32" Background="{DynamicResource C2B303B}" BorderBrush="{DynamicResource C465269}" Foreground="{DynamicResource CF6F7FC}" CaretBrush="{DynamicResource CF6F7FC}" Padding="8,0" VerticalContentAlignment="Center" Margin="2,3"/></UniformGrid>
         </StackPanel>
         <StackPanel Name="PanelOptions" Visibility="Collapsed">
           <TextBlock Text="Размер виджета" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,7"/>
-          <UniformGrid Name="Modes" Rows="1" Margin="-3,0"/>
+          <UniformGrid Name="Modes" Columns="2" Margin="-3,0"/>
           <TextBlock Text="Перетащите строку за маркер слева или используйте стрелки. Разделы, скрытые выбранным режимом, вернутся в обычном виде." TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource CBBC6DA}" Margin="0,10,0,0"/>
           <Border Height="1" Background="{DynamicResource C343A47}" Margin="0,11,0,12"/>
           <TextBlock Text="На главной панели" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,5"/>
@@ -342,11 +424,14 @@
           <Button Name="ResetOrder" Content="Исходный порядок" Margin="0,10,0,0"/>
         </StackPanel>
         <StackPanel Name="ProfileOptions" Visibility="Collapsed">
+          <UniformGrid Columns="2"><Button Name="CloneScene" Content="Клонировать" Margin="2,4"/><Button Name="ShiftScene" Content="Выше ↑" Margin="2,4"/></UniformGrid>
           <UniformGrid Name="ProfileChoices" Columns="2" Margin="-3,0"/>
           <Button Name="AddProfile" Content="+ Создать из текущих настроек" Margin="0,6" Foreground="{DynamicResource CBDD0FF}"/>
           <TextBlock Text="Профиль меняет выбранные параметры одним нажатием. «Пропуск» оставляет значение как есть." FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource CB6BFCE}" Margin="0,3,0,6"/>
           <StackPanel Name="ProfileEditor">
             <TextBox Name="ProfileName" MaxLength="20" Height="33" Background="{DynamicResource C2B303B}" BorderBrush="{DynamicResource C465269}" Foreground="{DynamicResource CF6F7FC}" CaretBrush="{DynamicResource CF6F7FC}" Padding="8,0" VerticalContentAlignment="Center" Margin="0,6" AutomationProperties.Name="Название профиля"/>
+            <UniformGrid Name="SceneIcons" Columns="6"/>
+            <UniformGrid Name="SceneColors" Columns="5"/>
             <CheckBox Name="IncludeLight" Content="Яркость"/>
             <Grid>
               <Slider Name="ProfileLevel" Maximum="100" Foreground="{DynamicResource CFFCB6D}" Margin="0,0,52,0" AutomationProperties.Name="Яркость профиля"/>
@@ -513,6 +598,9 @@
           <TextBlock Text="Для доступа к меню оставьте его хотя бы на одной кнопке мыши. Shift + правая кнопка всегда открывает меню." TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource CBBC6DA}" Margin="0,12"/>
         </StackPanel>
         <StackPanel Name="LookOptions" Visibility="Collapsed">
+          <DockPanel Margin="2,5"><TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Center" Text="{Binding ElementName=FontLevel,Path=Value}"/><TextBlock Width="170" Text="Размер текста"/><Slider Name="FontLevel" Minimum="12" Maximum="18" IsSnapToTickEnabled="True" TickFrequency="1"/></DockPanel>
+          <CheckBox Name="TitlePercent" Content="Яркость в заголовке"/>
+          <CheckBox Name="TweenText" Content="Анимация процента"/>
           <UniformGrid Name="Themes" Columns="3" Margin="-3,0"/>
           <TextBlock Text="Акцентный цвет" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,7"/>
           <UniformGrid Name="AccentSwatches" Rows="1" Margin="-3,2,-3,8"/>

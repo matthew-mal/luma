@@ -77,9 +77,9 @@ partial class Luma
     {
         WatchSystemTheme();
         StudioTick(now);
-        if (!safeMode) CheckIdle(now);
+        if (!Suspended) CheckIdle(now);
         PollHold(now);
-        if (!safeMode) CheckRules(now);
+        if (!Suspended) CheckRules(now);
         if (hold != null || now.Minute != lastStatusMinute)
         {
             lastStatusMinute = now.Minute;

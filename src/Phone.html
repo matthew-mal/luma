@@ -10,11 +10,19 @@ input{width:100%;height:44px;accent-color:#ffcb6d}
 p{color:#b4c3dd;line-height:1.55}h3{margin:23px 0 10px;font-size:15px}
 div{display:flex;flex-wrap:wrap;gap:8px}button{border:none;background:#2c3546;color:#edf2ff;min-height:48px;flex:auto;border-radius:14px;padding:12px;font:inherit}
 .on{background:#b4c9ff;color:#152341}button:active{background:#ffcb6d;color:#181d25}
+#wheel{display:grid;place-items:center;touch-action:none;width:min(55vw,214px);aspect-ratio:1;border-radius:50%;margin:24px auto 10px;background:conic-gradient(from 225deg,#ffcb6d var(--amount,0deg),#39445b 0deg 270deg,transparent 270deg)}
+output{display:grid;place-items:center;background:#1c2330;border-radius:50%;width:89%;height:89%;margin:0;font-size:clamp(34px,11vw,54px)}
+small{display:block;color:#9eb4d4;margin:12px 0}
+#online{font-size:13px;font-weight:450;margin-left:auto;color:#72dbb8}
+@media(min-width:650px){body{max-width:620px}section{display:grid;justify-items:center}}
 </style>
-<header><i>☀</i>Luma</header><p id="info">Подключение…</p>
-<main hidden><section><strong id="screenName"></strong><output></output><input type="range" min="0" max="100" aria-label="Яркость"></section>
-<div id="profiles"></div><h3 id="tones">Цветовая температура</h3><div id="colors"></div>
-<h3>Частота обновления</h3><div id="rates"></div></main>
+<header><i>☀</i>Luma<span id="online">…</span></header><p id="info">Подключение…</p>
+<main hidden><div id="devices"></div><section><strong id="screenName"></strong><article id="wheel"><output></output></article><input type="range" min="0" max="100" aria-label="Яркость"></section>
+<aside id="groupBox"><h3>Яркость группы <span id="groupNumber"></span></h3><input id="group" type="range" min="0" max="100" aria-label="Яркость группы"></aside>
+<h3>Сцены и профили</h3><div id="profiles"></div><h3 id="tones">Цветовая температура</h3><div id="colors"></div>
+<h3>Частота обновления</h3><div id="rates"></div><h3>Затемнение <span id="shadeNumber"></span></h3><input type="range" id="shade" min="0" max="80" aria-label="Затемнение">
+<aside id="powerBox"><h3>Выключить с подтверждением на ПК</h3><div id="power"></div></aside>
+<small id="last"></small><button onclick="send('state')">Обновить состояние</button></main>
 <script>
 const $=q=>document.querySelector(q),info=$('#info'),slider=$('input');
 let key=sessionStorage.luma||'', code=sessionStorage.lumaCode||'', drag=false, running=false, timer;
@@ -22,10 +30,21 @@ function button(where,title,action,selected){
  const b=document.createElement('button');b.textContent=title;b.className=selected?'on':'';
  b.onclick=()=>send(action);$(where).append(b)
 }
+function percent(n){$('#wheel').style.setProperty('--amount',(n*2.7)+'deg');$('output').textContent=n+'%'}
 function show(data){
+ $('#online').textContent='● На связи';
+ $('#last').textContent=data.last?'Последняя команда · '+data.last:'';
+ $('#groupBox').hidden=data.group<0;
+ if(!drag)for(const id of ['shade','group']){
+  $('#'+id).value=data[id];$('#'+id+'Number').textContent=data[id]+'%'
+ }
+ $('#powerBox').hidden=!data.extended;
  $('main').hidden=false;info.textContent=data.info;$('#screenName').textContent=data.name;
- if(!drag){slider.value=data.light;$('output').textContent=data.canLight?data.light+'%':'—'}
+ if(!drag){slider.value=data.light;percent(data.light);if(!data.canLight)$('output').textContent='—'}
  slider.disabled=!data.canLight;document.querySelectorAll('div').forEach(e=>e.replaceChildren());
+ data.devices.forEach((s,i)=>button('#devices',s,'s-'+i,i===data.screen));
+ if(data.power)button('#power','Отменить · '+data.power,'cancel-0',true);
+ else for(const n of [15,30,60])button('#power',n+' мин','t-'+n,false);
  button('#profiles','☾ Ночь','n-0',data.night);
  data.profiles.forEach((s,i)=>button('#profiles',s,'p-'+i,false));
  if(data.undo)button('#profiles','Вернуть','u-0',false);
@@ -45,11 +64,26 @@ async function send(action){
   if(value==='pending')info.textContent='Сверьте код '+code+' и подтвердите доступ на ПК';
   else if(value==='busy')info.textContent='Монитор занят. Повторите команду.';
   else show(JSON.parse(value))
- }catch{info.textContent='Нет связи с Luma'}
+ }catch{$('#online').textContent='Нет связи';info.textContent='Повторяю подключение…'}
  finally{running=false}
  timer=setTimeout(()=>send('state'),action==='state'?2800:850)
 }
-slider.oninput=()=>{drag=true;$('output').textContent=slider.value+'%'};
+slider.oninput=()=>{drag=true;percent(slider.value)};
+for(const id of ['group','shade']){
+ const control=$('#'+id);control.oninput=()=>{drag=true;$('#'+id+'Number').textContent=control.value+'%'};
+ control.onchange=()=>{drag=false;send((id==='group'?'g-':'d-')+control.value)};
+}
+const wheel=$('#wheel');
+function turn(e){
+ const r=wheel.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+ if(dx*dx+dy*dy<225)return;
+ let angle=Math.atan2(dy,dx)*180/Math.PI;if(angle>90)angle-=360;
+ slider.value=Math.max(0,Math.min(100,Math.round((angle+225)/2.7)));slider.oninput()
+}
+wheel.onpointerdown=e=>{if(slider.disabled)return;wheel.setPointerCapture(e.pointerId);turn(e)};
+wheel.onpointermove=e=>{if(wheel.hasPointerCapture(e.pointerId))turn(e)};
+wheel.onpointerup=e=>{if(wheel.hasPointerCapture(e.pointerId)&&drag)slider.onchange()};
+wheel.onpointercancel=()=>{drag=false};
 slider.onchange=()=>{drag=false;send('b-'+slider.value)};
 if(location.hash){key=location.hash.slice(1);history.replaceState(null,'','/');send('pair')}
 else if(key)send('state');else info.textContent='Откройте QR-код из настроек Luma.'

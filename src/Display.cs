@@ -50,6 +50,8 @@ partial class Luma
     {
         var b = Get<Button>("Hz");
         b.IsEnabled = rates != null && rates.Options.Count > 1;
+        Get<Button>("DockRate").Content=rates==null?"—":rates.Current+" Гц";
+        Get<Button>("DockRate").IsEnabled=b.IsEnabled;
         b.Content = rates == null ? "Недоступно" : rates.Current + " Гц   ▾";
         UpdateCompact();
         UpdateIcon();
@@ -137,6 +139,7 @@ partial class Luma
         {
             rates.TryRate(hz);
             trial = hz;
+            if(CurrentLook.Mode==3)RenderDock(true);
             afterRate = profile;
             wasTop = win.Topmost;
             win.Topmost = true;
@@ -219,6 +222,9 @@ partial class Luma
 
         if (saved)
         {
+            undoLevel=undoLanguage=-1;undoColor=0;undoHz=rates.Current;
+            lockedScreen=null;
+            rateBase=null;rateCandidate=-1;rateAfter=DateTime.Now.AddSeconds(preferences.Smart.Min);
             RememberMode(rates.Resolution, target);
             if (profile == null) NotifyDetail("Частота обновления", target + " Гц");
             if (temporary != null && activeOverride != null)

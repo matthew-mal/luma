@@ -4,11 +4,20 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 
-// A single verified predecessor, paired with the XML from the same handoff.
+// Three rollback slots. Each holds an executable, its configuration and their checksums.
 sealed class PreviousBuild
 {
     readonly string file;
-    public PreviousBuild(string exe) { file = exe + ".previous"; }
+    public PreviousBuild(string exe,int slot=0) { file = exe + ".previous" + (slot==0?"":"."+slot); }
+    public static void Rotate(string exe)
+    {
+        for(int i=2;i>=1;i--)
+        {
+            var prior=new PreviousBuild(exe,i-1);
+            if (prior.Available()==null) continue;
+            new PreviousBuild(exe,i).Capture(prior.file,prior.file+".xml");
+        }
+    }
 
     static string Sum(byte[] bytes)
     {

@@ -61,6 +61,14 @@ partial class Luma
         rollback = new PreviousBuild(exePath).Available();
         back.IsEnabled = !checking && rollback != null;
         back.Content = rollback == null ? "Нет проверенной копии" : "Вернуться к Luma " + rollback.ToString(3);
+        var slots=Get<StackPanel>("OlderSlots");
+        slots.Children.Clear();
+        for(int i=1;i<=2;i++)
+        {
+            var copy=new PreviousBuild(exePath,i);
+            var version=copy.Available();
+            if(version!=null && version!=rollback) slots.Children.Add(Tile("Вернуться к Luma "+version.ToString(3),false,()=>RestoreSlot(copy,version)));
+        }
         string history = "Здесь появятся следующие установки.";
         try { if (File.Exists(LocalFile("versions"))) history = string.Join("\n", File.ReadAllLines(LocalFile("versions")).Reverse()); }
         catch (Exception) { history = "История недоступна."; }
@@ -96,6 +104,7 @@ partial class Luma
             Version old = PreviousBuild.Inspect(backup);
             if (old < Releases.Installed)
             {
+                PreviousBuild.Rotate(exePath);
                 new PreviousBuild(exePath).Capture(backup, BackupFile("update"));
                 RecordVersion(old);
             }
@@ -115,10 +124,11 @@ partial class Luma
         catch (Exception) { LogEvent("Не удалось сохранить предыдущую сборку"); }
     }
 
-    async void Rollback()
+    void Rollback() { RestoreSlot(new PreviousBuild(exePath),rollback); }
+
+    async void RestoreSlot(PreviousBuild source,Version target)
     {
-        if (rollback == null || checking || installing || busy || trial != 0 || closing) return;
-        var target = rollback;
+        if (target == null || checking || installing || busy || trial != 0 || closing) return;
         if (MessageBox.Show(settings, "Вернуть Luma " + target.ToString(3) +
             " и настройки до обновления? Несохранённые изменения будут отменены.", "Luma",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
@@ -130,13 +140,14 @@ partial class Luma
         try
         {
             byte[] data, xml;
-            if (new PreviousBuild(exePath).Read(out data, out xml) != target || target >= Releases.Installed)
+            if (source.Read(out data, out xml) != target || target >= Releases.Installed)
                 throw new InvalidDataException();
             CloseSettings();
             DrawShades(DateTime.Now);
             if (keys != null) keys.ReleaseForUpdate();
             if (beforeIdle >= 0) await RestoreIdle();
             if (temporary != null) await ReleaseTemporary();
+            RestorePolicy();
             Enable(false);
             await Task.Run(() => PreviousBuild.Restore(configPath, xml, () => UpdateInstaller.Install(data, target, false, true)));
             try { RecordVersion(target); } catch (Exception) { }

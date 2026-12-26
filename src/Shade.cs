@@ -32,6 +32,7 @@ partial class Luma
 
     void Emergency()
     {
+        mobileShade=-1;
         shadeSuspended = true;
         shadeOverride.Clear();
         foreach (var window in shades.Values) window.Close();
@@ -41,7 +42,8 @@ partial class Luma
 
     int ShadeAmount(Peer peer, DateTime now)
     {
-        if (safeMode || shadeSuspended || trial != 0 || installing || closing || keys == null || !keys.RescueBound) return 0;
+        if (Suspended || shadeSuspended || trial != 0 || installing || closing || keys == null || !keys.RescueBound) return 0;
+        if(mobileShade>=0 && peer.Screen.Id==monitors.Id)return mobileShade;
         if (LiveScene!=null && LiveScene.Shade>=0 && (peer.Screen.Id==monitors.Id || LiveScene.All && scenePeers.ContainsKey(peer.Screen.Id)))
             return LiveScene.Shade;
         bool manual;
@@ -53,6 +55,7 @@ partial class Luma
     void ToggleDark()
     {
         if (selectedMonitor == null || keys == null || !keys.RescueBound) return;
+        mobileShade=-1;
         shadeSuspended = false;
         shadeOverride[selectedMonitor.Id] = !shades.ContainsKey(selectedMonitor.Id);
         DrawShades(DateTime.Now);

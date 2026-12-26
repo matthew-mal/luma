@@ -25,6 +25,7 @@ partial class Luma
             showIndicator = true;
             return;
         }
+        RememberManual(Panel.Brightness);
         ClearManual();
         PauseSchedule();
         showIndicator = true;

@@ -24,7 +24,7 @@ partial class Luma
 
     async void CheckRules(DateTime now)
     {
-        if (hold != null || nightOn || observing || ModeBusy() || now < retryRule) return;
+        if (Suspended || hold != null || nightOn || observing || ModeBusy() || now < retryRule) return;
         var options = preferences;
         bool rules = options.Automatic && options.Rules.Any(r => !r.Disabled);
         bool advanced=options.Next.Conditions.Count>0;
@@ -37,8 +37,9 @@ partial class Luma
             {
                 bool all = rules && (activeRule != null || options.Rules.Any(r => !r.Disabled && r.Trigger == AppRule.Running));
                 var state = await Task.Run(() => AppObservation.Read(all));
-                if (options != preferences || hold != null || nightOn || ModeBusy()) return;
-                next = (advanced ? AdvancedMatch(state,now) : null) ?? MatchSession(state, rules);
+                if (Suspended || options != preferences || hold != null || nightOn || ModeBusy()) return;
+                if(!state.OwnWindow) lastWindow=state;
+                next = Decide(state,now,rules);
             }
             int wait = activeRule == null ? options.Delay : next == null ? options.Extra.ExitDelay :
                 Math.Max(options.Delay, options.Extra.ExitDelay);
@@ -68,7 +69,9 @@ partial class Luma
 
     bool Approved(string resolution, int hz)
     {
-        return File.Exists(ModeFile) && File.ReadLines(ModeFile).Contains(resolution + " " + hz);
+        try { return File.Exists(ModeFile) && File.ReadLines(ModeFile).Contains(resolution + " " + hz); }
+        catch(IOException) { return false; }
+        catch(UnauthorizedAccessException) { return false; }
     }
 
     static int WriteChecked(Panel m, byte id, int value)
@@ -129,6 +132,7 @@ partial class Luma
                 throw new InvalidOperationException("Этот монитор не поддерживает профиль только с цветом.");
         }
         string warning = null;
+        if(applied!=null && applied.Hz!=0 && device.Id==lockedScreen) applied.Hz=0;
         if (applied != null && applied.Hz != 0 && applied.Hz != current.Hz &&
             (modes == null || baseline.Hz == 0 || !modes.Options.Contains(applied.Hz) || !File.Exists(approvals) || !File.ReadLines(approvals).Contains(modes.Resolution+" "+applied.Hz)))
         {
@@ -252,7 +256,7 @@ partial class Luma
             else if (!night) beforeNight = null;
             hold = starting;
             activeRule = rule;
-            if (rule != null) CountSwitch();
+            if (rule != null) {CountSwitch();LogEvent(rule.Target.Name+" · "+Reason());}
             RecordScene(target);
             LogEvent(target == null ? "Возврат настроек" : night ? "Ночной режим" : hold != null ? "Временный профиль" : "Автопрофиль");
             nightOn = night;
@@ -306,11 +310,14 @@ partial class Luma
         while (busy || backgroundBusy) await Task.Delay(60);
         try { await RestoreIdle(); } catch (Exception) { LogEvent("Не удалось вернуть яркость"); }
         if (temporary != null) await SwitchMode(null, null, false);
+        RestorePolicy();
         app.Shutdown();
     }
 
     string Reason()
     {
+        if (safeMode) return "Безопасный режим";
+        if (Suspended) return "Автоматика на паузе до "+suspendedUntil.ToString("HH:mm");
         if (hold != null) return hold.Label(DateTime.Now);
         var condition=preferences.Next.Conditions.Find(c=>c.Rule==activeRule);
         if (condition!=null) return condition.Summary();

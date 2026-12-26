@@ -117,6 +117,7 @@ partial class Luma
         SetupExtras();
         SetupStudio();
         SetupNext();
+        SetupControl();
         UpdateMonitorTitle();
         Enable(false);
     }
@@ -134,7 +135,9 @@ partial class Luma
     {
         int value = (int)light.Value;
         DrawDial(value);
-        Get<TextBlock>("MiniValue").Text = Get<TextBlock>("LightValue").Text = value + "%";
+        Get<Slider>("DockLight").Value=value;
+        DisplayPercent(value);
+        Get<TextBlock>("MiniValue").Text = value + "%";
         if (ringLevel != null) ringLevel.Text = value + "%";
         Get<Slider>("MiniSlider").Value = value;
         int i = 0;
@@ -225,7 +228,9 @@ partial class Luma
         }
         else
         {
-            Get<Slider>("MiniSlider").IsEnabled = light.IsEnabled = v >= 0;
+            confirmedLevel=v;
+            if(v<0) {digits.Stop();displayLevel=displayTarget=-1;UpdatePercentTitle();}
+            Get<Slider>("DockLight").IsEnabled = Get<Slider>("MiniSlider").IsEnabled = light.IsEnabled = v >= 0;
             if (v >= 0)
             {
                 light.Value = v;
@@ -323,6 +328,7 @@ partial class Luma
     // Coalesce slider movement while one DDC/CI command is in flight.
     void Queue(byte id, int v)
     {
+        RememberManual(id);
         if (id == Panel.Brightness || id == Panel.ColorPreset) ClearManual();
         if (id == Panel.Brightness)
         {

@@ -8,17 +8,19 @@ using Drawing = System.Drawing;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Luma")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 [assembly: AssemblyProduct("Luma")]
 partial class Luma
 {
     static EventWaitHandle wake;
+    LocalCommands commandBus;
     [STAThread]
     static int Main(string[] args)
     {
         try
         {
             System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.SystemDefault;
+            if(LocalCommands.IsCommand(args)) return LocalCommands.Run(args);
             var app = new Application();
             var widget = new Luma();
             bool silent = args.Contains("--tray");
@@ -66,6 +68,7 @@ partial class Luma
             });
             app.Exit += delegate
             {
+                if(widget.commandBus!=null)widget.commandBus.Dispose();
                 widget.ClearBoot();
                 widget.StopStudio();
                 widget.StopDesktop();
@@ -86,13 +89,17 @@ partial class Luma
                     widget.Reopen();
                 widget.StartDesktop();
                 widget.StartStudio(token);
+                widget.commandBus=new LocalCommands(LocalCommands.Name,cmd=>(string)app.Dispatcher.Invoke(
+                    new Func<string>(()=>widget.DispatchCommand(cmd))));
                 if (widget.safeMode) widget.tray.ShowBalloonTip(5000,"Luma · безопасный режим",
                     "Автоматизация приостановлена. Откройте настройки → Состояние.",Forms.ToolTipIcon.Info);
                 if (ready != null)
                 {
-                    ready.Set();
-                    ready.Dispose();
-                    widget.RememberUpgrade(token);
+                    app.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,new Action(delegate {
+                        ready.Set();
+                        ready.Dispose();
+                        widget.RememberUpgrade(token);
+                    }));
                 }
                 widget.RecordLaunch();
                 if (widget.preferences.Extra.Hours > 0) widget.CheckUpdates(false);

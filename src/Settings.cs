@@ -93,7 +93,7 @@ partial class Luma
 
     bool ShouldAutoHide()
     {
-        return preferences.AutoHide && !win.Topmost && !editing && trial == 0 && !installing;
+        return preferences.Look.Mode!=3 && preferences.AutoHide && !win.Topmost && !editing && trial == 0 && !installing;
     }
 
     void ToggleTray()
@@ -110,7 +110,7 @@ partial class Luma
         int i = 0;
         foreach (Button button in Get<System.Windows.Controls.Primitives.UniformGrid>("Presets").Children)
         {
-            button.Content = presetNames[i] + "  " + preferences.Levels[i] + "%";
+            button.Content = preferences.Smart.Presets[i] + "  " + preferences.Levels[i] + "%";
             i++;
         }
         if (Get<TextBlock>("LightValue").Text.EndsWith("%")) ShowValue();
@@ -231,7 +231,7 @@ partial class Luma
     void SaveSettings()
     {
         Capture(null);
-        if (labWriting) { Notice("Дождитесь ответа монитора.");return; }
+        if (labWriting || busy && activeTab=="Tint") { Notice("Дождитесь ответа монитора.");return; }
         var options = ReadEditors();
         try { options.Plan = ReadScheduleEditor(); }
         catch (ArgumentException e)
@@ -256,7 +256,7 @@ partial class Luma
         if (!SaveLook(options)) return;
         if (!ReadIdle(options.Extra)) return;
         ReadExtras(options.Extra);
-        if (!ReadProfiles(options) || !ReadRules(options) || !ReadStudio(options) || !ReadNext(options)) return;
+        if (!ReadProfiles(options) || !ReadRules(options) || !ReadStudio(options) || !ReadNext(options) || !ReadSmart(options)) return;
         if (keys != null)
         {
             string conflict = keys.Apply(options);
@@ -288,6 +288,11 @@ partial class Luma
         bool shadeChanged = preferences.Tools.Dark != options.Tools.Dark || preferences.Tools.Clock != options.Tools.Clock ||
             preferences.Tools.Night != options.Tools.Night || preferences.Tools.Shade != options.Tools.Shade;
         monitors = updatedBook;
+        if (options.Smart.Beta!=preferences.Smart.Beta)
+        {
+            available=null;
+            if(updateButton!=null) RenderUpdates(null);
+        }
         preferences = options;
         UpdateMonitorTitle();
         ScheduleChecks(true);

@@ -51,17 +51,20 @@ partial class Luma
 
     void LayoutPanel(Appearance a, int hidden)
     {
-        bool mini = a.Mode == 2, compact = a.Mode == 1;
+        bool dock=a.Mode==3,mini=a.Mode==2, compact=a.Mode==1;
         RenderGroup();
         RenderDial();
         var root = Get<Border>("Surface");
+        Get<StackPanel>("MainPage").SetValue(TextBlock.FontSizeProperty,(double)(editing && Value("FontLevel")>=12?Value("FontLevel"):preferences.Smart.Font));
+        UpdatePercentTitle();
         root.Width = mini ? 294 : compact ? 342 : 372;
         root.Padding = mini ? new Thickness(16,12,16,12) : compact ? new Thickness(14) : new Thickness(19,15,19,14);
         win.Width = root.Width + 2 * root.Margin.Left;
+        RenderDock(dock);
         ShowSection("Mini", mini);
-        ShowSection("Header", !mini);
-        ShowSection("Footer", !mini && (!compact || available != null));
-        ShowSection("Blocks", !mini);
+        ShowSection("Header", !mini && !dock);
+        ShowSection("Footer", !mini && !dock && (!compact || available != null));
+        ShowSection("Blocks", !mini && !dock);
         var host = Get<StackPanel>("Blocks");
         var divider = Get<Border>("ExtraDivider");
         var children = new List<FrameworkElement>();

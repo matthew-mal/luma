@@ -76,6 +76,7 @@ partial class Luma
                 "\nПодключено экранов · "+attached.Length+"     DDC/CI · "+(ddc?"есть ответ":"нет ответа");
             previousCpu=cpu;measured=now;
         }
+        Get<TextBlock>("DayReport").Text=DailyReport();
         Get<TextBlock>("BootState").Text=safeMode?"Безопасный режим · автоматизация отключена":"Обычный режим";
         ShowSection("ResumeNormal",safeMode);
         Get<TextBlock>("ArchiveState").Text=File.Exists(Path.Combine(BeforeTwo,"settings.xml"))?

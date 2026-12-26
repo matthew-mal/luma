@@ -5,8 +5,8 @@ using System.Xml.Linq;
 
 sealed class Appearance
 {
-    public static readonly string[] Themes = { "Midnight", "Light", "OLED", "Deep Space", "Forest", "Mocha", "Системная" };
-    public static readonly string[] Modes = { "Обычный", "Компактный", "Минимальный" };
+    public static readonly string[] Themes = { "Midnight", "Light", "OLED", "Deep Space", "Forest", "Mocha", "Системная", "Nord", "Graphite", "Lavender", "Sunset" };
+    public static readonly string[] Modes = { "Обычный", "Компактный", "Минимальный", "Dock" };
     public static readonly string[] Anchors = { "Справа внизу", "Слева внизу", "Справа вверху", "Слева вверху",
         "У курсора", "У значка", "Запоминать" };
     public static readonly string[] Icons = { "Логотип", "Процент", "Солнце", "Профиль", "Луна ночью" };

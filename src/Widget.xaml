@@ -166,12 +166,29 @@
         </StackPanel>
       </Border>
       <StackPanel Name="Controls">
+        <StackPanel Name="DockSurface" Visibility="Collapsed">
+          <DockPanel LastChildFill="True">
+            <TextBlock Name="DockGrip" FontFamily="Segoe MDL2 Assets" Text="&#xE706;" Foreground="{DynamicResource CFFCB6D}" Cursor="SizeAll" FontSize="20" VerticalAlignment="Center" Margin="4,0,9,0"/>
+            <TextBlock Name="DockValue" Text="{Binding ElementName=LightValue,Path=Text}" FontSize="17" Width="52" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Name="DockRate" Width="77" FontSize="13"/>
+              <Button Name="DockMoon" Style="{StaticResource Icon}" Content="&#xE708;" ToolTip="Ночной режим"/>
+              <Button Name="DockEdit" Style="{StaticResource Icon}" Content="&#xE713;" ToolTip="Настройки"/>
+            </StackPanel>
+            <Slider Name="DockLight" Maximum="100" Foreground="{DynamicResource CFFCB6D}" Margin="0,0,10,0" AutomationProperties.Name="Яркость Dock"/>
+          </DockPanel>
+          <StackPanel Name="DockExpanded" Visibility="Collapsed">
+            <TextBlock Name="DockInfo" TextTrimming="CharacterEllipsis" Margin="4,9" FontSize="13" Foreground="{DynamicResource CBBC6DA}"/>
+            <UniformGrid Name="DockScenes" Columns="3"/>
+          </StackPanel>
+        </StackPanel>
         <Grid Name="Mini" Visibility="Collapsed" Background="Transparent">
           <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition/><ColumnDefinition Width="59"/></Grid.ColumnDefinitions>
           <TextBlock Name="MiniGrip" FontFamily="Segoe MDL2 Assets" Text="&#xE706;" Cursor="SizeAll" FontSize="22" Foreground="{DynamicResource CFFCB6D}" VerticalAlignment="Center" ToolTip="Перетащите панель. Двойной щелчок открывает настройки."/>
           <Slider Name="MiniSlider" Grid.Column="1" Maximum="100" Foreground="{DynamicResource CFFCB6D}" AutomationProperties.Name="Яркость"/>
           <TextBlock Name="MiniValue" Grid.Column="2" Text="—" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource CFFCB6D}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </Grid>
+        <Button Name="NextTimer" Height="28" Visibility="Collapsed" Margin="0,6,0,0" ToolTip="Открыть таймеры"/>
         <StackPanel Name="Blocks">
         <Grid Name="ActivityBlock" Margin="0,14,0,0">
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/><ColumnDefinition Width="103"/></Grid.ColumnDefinitions>
@@ -205,6 +222,7 @@
           <TextBlock Name="LightValue" Text="—" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{DynamicResource CFFCB6D}" />
         </Grid>
         <Slider Name="Light" Maximum="100" Foreground="{DynamicResource CFFCB6D}" AutomationProperties.Name="Яркость" Margin="0,3,0,14" />
+        <Button Name="UseSuggestion" Height="27" Visibility="Collapsed" FontSize="12" Margin="0,0,0,6"/>
         <StackPanel Name="GroupBar" Visibility="Collapsed" Margin="0,0,0,8">
           <Grid><TextBlock Name="GroupName" FontSize="13" Foreground="{DynamicResource CBBC6DA}"/><TextBlock Name="GroupPercent" FontWeight="SemiBold" HorizontalAlignment="Right"/></Grid>
           <Slider Name="GroupLight" Maximum="100" AutomationProperties.Name="Яркость группы" Margin="0,4,0,0"/>

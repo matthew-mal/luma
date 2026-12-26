@@ -128,13 +128,17 @@ partial class Luma
         foreach(var c in devices)
         {
             list.Children.Add(new TextBlock {Text=c.Address+"   ·   "+(c.Accepted?"доступ до "+c.Until.ToLocalTime().ToString("HH:mm"):"сверьте код "+c.Code)});
-            if(!c.Accepted) list.Children.Add(Tile("Код совпадает · разрешить",true,delegate {remote.Approve(c,true);RefreshClients();}));
+            if(!c.Accepted) list.Children.Add(Tile("Код совпадает · разрешить",true,delegate {remote.Approve(c,true);RefreshClients();
+                if(c.Accepted && tray!=null)tray.ShowBalloonTip(3500,"Luma","Подключено устройство · "+c.Address,System.Windows.Forms.ToolTipIcon.Info);}));
             list.Children.Add(Tile(c.Accepted?"Отозвать доступ":"Отклонить",false,delegate {remote.Approve(c,false);RefreshClients();}));
         }
     }
+    DateTime lastPhone;
+    int mobileShade=-1;
     string PhoneAction(string command)
     {
         if (closing || installing || safeMode) return "denied";
+        var devices=attached.Where(x=>!x.Mirrored).ToArray();
         if (command!="state")
         {
             if (ModeBusy() || !command.Contains("-")) return "busy";
@@ -142,14 +146,41 @@ partial class Luma
             int n;
             if(parts.Length!=2 || !int.TryParse(parts[1],out n) || n<0) return "denied";
             if(parts[0]=="b" && n<=100 && light.IsEnabled) Queue(Panel.Brightness,n);
+            else if(parts[0]=="g" && n<=100 && preferences.Tools.Group!=0)
+            {
+                Get<Slider>("GroupLight").Value=n;
+                SetGroupLight();
+            }
+            else if(parts[0]=="d" && n<=80 && !Suspended && keys!=null && keys.RescueBound)
+            {
+                shadeSuspended=false;mobileShade=n;DrawShades(DateTime.Now);
+            }
+            else if(parts[0]=="s" && n<devices.Length)SelectMonitor(devices[n]);
+            else if(parts[0]=="t" && (n==15 || n==30 || n==60) && ExtendedControls)
+            {
+                if(alarms.Any(a=>a.Kind==0 && a.Screen==monitors.Id) ||
+                    !ScheduleAlarm(0,DateTime.Now.AddMinutes(n),0))return "busy";
+            }
+            else if(parts[0]=="cancel" && n==0)
+            {
+                alarms.RemoveAll(a=>a.Kind==0 && a.Screen==monitors.Id);
+                DrawTimers();
+            }
             else if(parts[0]=="c" && ExtendedControls && colors.ContainsKey(n)) Queue(Panel.ColorPreset,n);
             else if(parts[0]=="p" && n<preferences.Profiles.Count) ApplyProfile(n);
             else if(parts[0]=="r" && rates!=null && rates.Options.Contains(n) && rates.Current!=n) {ShowPanel();BeginRate(n);}
             else if(parts[0]=="n" && n==0) ChangeTemporary(null,!nightOn);
             else if(parts[0]=="u" && n==0 && temporary!=null) DismissRule();
             else return "busy";
+            lastPhone=DateTime.Now;
         }
-        return new JavaScriptSerializer().Serialize(new {name=ScreenName,light=(int)light.Value,canLight=light.IsEnabled,
+        var power=alarms.FirstOrDefault(a=>a.Kind==0 && a.Screen==monitors.Id);
+        Peer peer;
+        return new JavaScriptSerializer().Serialize(new {name=ScreenName,devices=devices.Select(x=>monitors.Title(x)).ToArray(),
+            screen=Array.FindIndex(devices,x=>x.Id==monitors.Id),group=preferences.Tools.Group==0?-1:Value("GroupLight"),
+            shade=monitors.Id!=null && peers.TryGetValue(monitors.Id,out peer)?ShadeAmount(peer,DateTime.Now):0,
+            power=power==null?"":power.At.ToString("HH:mm"),last=lastPhone==DateTime.MinValue?"":lastPhone.ToString("HH:mm:ss"),
+            light=(int)light.Value,canLight=light.IsEnabled,
             color=color,extended=ExtendedControls,hz=rates==null?0:rates.Current,options=rates==null?new int[0]:rates.Options.ToArray(),
             profiles=preferences.Profiles.Select(p=>p.Name).ToArray(),night=nightOn,undo=temporary!=null,
             info=editing?"Закройте настройки на ПК":trial!=0?"Подтвердите частоту на ПК":Reason() });

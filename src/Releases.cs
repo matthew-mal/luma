@@ -35,8 +35,47 @@ static class Releases
         return new Version(result.Major, result.Minor, result.Build, 0);
     }
 
-    public static async Task<Version> Latest()
+    internal const string ReleaseKey="UlNBMQAMAAADAAAAgAEAAAAAAAAAAAAAAQAB2GIBFv3oqVBoRyZfD2A4cG65nrzUjtTz9Yl11TioGInNX3frBk4gUrBWsF3cFRjRHlryOu3bOBjUh3FVh6gLjitI+S15AHsVrW5orFRD1l9fyhxak/cJYnreZoowgrshV/J5LMi0iqJaAmd4PuvtHv88EAANCdU2xNNSeieCUXj82LoKR961kp6+YouJYAGSdkoLk++6V4DKzkZfS8kVIhnBbAjJxBZocGZ38Tpck6FnPq4qsJq5BF+UnUvGPp19sfnHpl9155V6K71+UdKyR8oWYT6h9F/boiyGleAiug/65+js5FZ7rw3iWRLrUB9VmJetBHk6jYd19fXSPOM3VHdlnFpk3WOj+LlSPpVDJfwjbMmd/oK3m+YDReXusSQ94Z4/15tLk7Tgw55sn2eHXwPdfMiHQ+q5Xuo2/tJOsLZl2cg849RXjUk8CEifXXqkFA8pyqhhPYY1bE2GXjlsXMWGX2k1A+iBVZ7YzlIe7jqBZbmy2jt8hKKLfh/gmsQF";
+    internal static void VerifySignature(Version version, byte[] sums, byte[] signature)
     {
+        var prefix=Encoding.ASCII.GetBytes("Luma v"+version.ToString(3)+"\n");
+        var bytes=new byte[prefix.Length+sums.Length];
+        prefix.CopyTo(bytes,0); sums.CopyTo(bytes,prefix.Length);
+        using (var key=CngKey.Import(Convert.FromBase64String(ReleaseKey),CngKeyBlobFormat.GenericPublicBlob))
+        using (var rsa=new RSACng(key))
+            if (!rsa.VerifyData(bytes,signature,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1))
+                throw new InvalidDataException("Подпись выпуска Luma не прошла проверку.");
+    }
+
+    internal static Version Candidate(Version stable,string json)
+    {
+        var serializer=new System.Web.Script.Serialization.JavaScriptSerializer {MaxJsonLength=2097152,RecursionLimit=20};
+        var rows=serializer.DeserializeObject(json) as object[];
+        if(rows==null) return stable;
+        foreach(var entry in rows)
+        {
+            var row=entry as System.Collections.Generic.Dictionary<string,object>;
+            object tag,draft,beta;
+            if(row==null || !row.TryGetValue("draft",out draft) || !false.Equals(draft) ||
+                !row.TryGetValue("prerelease",out beta) || !true.Equals(beta) || !row.TryGetValue("tag_name",out tag)) continue;
+            try
+            {
+                var version=ParseTag(Root+"tag/"+tag);
+                if (version>stable) stable=version;
+            }
+            catch(InvalidDataException) {}
+        }
+        return stable;
+    }
+
+    public static async Task<Version> Latest(bool beta=false)
+    {
+        if(beta)
+        {
+            var stable=await Latest(false).ConfigureAwait(false);
+            using(var client=Client(2097152))
+                return Candidate(stable,await client.GetStringAsync("https://api.github.com/repos/matthew-mal/luma/releases?per_page=20").ConfigureAwait(false));
+        }
         using (var client = Client(65536))
         using (var response = await client.GetAsync(Root + "latest").ConfigureAwait(false))
         {
@@ -125,6 +164,8 @@ static class Releases
             throw new InvalidDataException("Нужна более новая версия Luma.");
         string url = Root + "download/v" + version.ToString(3) + "/";
         var sums = await Asset(url + "SHA256SUMS.txt", 16384).ConfigureAwait(false);
+        var signature=await Asset(url+"SHA256SUMS.sig",1024).ConfigureAwait(false);
+        VerifySignature(version,sums,signature);
         var data = await Asset(url + "Luma.exe", 16 * 1024 * 1024).ConfigureAwait(false);
         Verify(data, Encoding.ASCII.GetString(sums));
         return data;

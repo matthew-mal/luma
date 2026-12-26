@@ -8,7 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Shapes;
 using Path=System.IO.Path;
 
-sealed class Habits
+sealed partial class Habits
 {
     internal readonly Dictionary<DateTime,int> Samples=new Dictionary<DateTime,int>();
     static bool Weekend(DateTime t) { return Schedule.Weekday(t)>=5; }
@@ -26,6 +26,7 @@ sealed class Habits
     {
         var series=Samples.Where(p=>Weekend(p.Key)==Weekend(now)).GroupBy(p=>p.Key.Hour)
             .ToDictionary(g=>g.Key,g=>g.Average(p=>p.Value));
+        foreach(var point in Fixed.Where(p=>p.Key/24==(Weekend(now)?1:0))) series[point.Key%24]=point.Value;
         if (series.Count==0) return -1;
         int a=now.Hour,b=a+1;
         while (!series.ContainsKey((a+24)%24)) a--;
@@ -35,10 +36,11 @@ sealed class Habits
     }
     public XElement Xml()
     {
-        return new XElement("habits",Samples.Select(x=>new XElement("point",new XAttribute("time",x.Key.Ticks),x.Value)));
+        return new XElement("habits",Details(),Samples.Select(x=>new XElement("point",new XAttribute("time",x.Key.Ticks),x.Value)));
     }
     public void Load(XElement xml,DateTime now)
     {
+        if(xml.Name=="habits") LoadDetails(xml,now);
         foreach (var p in xml.Elements("point").Take(1344))
         {
             long ticks;int value;
@@ -59,6 +61,8 @@ partial class Luma
         string path=Path.Combine(Path.GetDirectoryName(configPath),"learning-"+MonitorTarget.Key(monitors.Id??"local")+".xml");
         if (path==habitFile) return;
         commandUndo=null;
+        rejected=DateTime.MinValue;
+        undoLevel=-1;
         habitFile=path; sample=-1;learnPause=adaptRetry=DateTime.MinValue;
         habits=new Habits();
         try { if (File.Exists(path)) habits.Load(Preferences.LoadXml(path),DateTime.Now); }
@@ -67,8 +71,9 @@ partial class Luma
     void ManualSample(int value)
     {
         if (!preferences.Next.Learn || temporary!=null || queuedProfile!=null) return;
+        sampleContext=ContextKey(false);sampleGroup=ContextKey(true);
         sample=value;
-        sampleDue=DateTime.Now.AddSeconds(4);
+        sampleDue=DateTime.Now.AddSeconds(12-3*preferences.Smart.Sensitivity);
         learnPause=DateTime.Now.AddMinutes(45);
     }
     void SaveSample()
@@ -77,25 +82,32 @@ partial class Luma
         try
         {
             if (!preferences.Next.Learn || habitFile==null) return;
+            if(DateTime.Now<sampleDue || pending.ContainsKey(Panel.Brightness))return;
             habits.Add(DateTime.Now,sample);
-            Directory.CreateDirectory(Path.GetDirectoryName(habitFile));
-            habits.Xml().Save(habitFile+".tmp");
-            if (File.Exists(habitFile)) File.Replace(habitFile+".tmp",habitFile,null);
-            else File.Move(habitFile+".tmp",habitFile);
+            if(preferences.Smart.PerApp) habits.AddContext(sampleContext,sampleGroup,DateTime.Now,sample);
+            WriteHabitFile();
         }
         catch (Exception) { LogEvent("Не удалось сохранить обучение"); }
         finally { sample=-1; }
     }
+    void WriteHabitFile()
+    {
+            if(habitFile==null)return;
+            Directory.CreateDirectory(Path.GetDirectoryName(habitFile));
+            habits.Xml().Save(habitFile+".tmp");
+            if (File.Exists(habitFile)) File.Replace(habitFile+".tmp",habitFile,null);
+            else File.Move(habitFile+".tmp",habitFile);
+    }
     bool AdaptiveOn(DateTime now)
     {
-        return preferences.Next.Adapt && !preferences.Plan.Enabled && habits.Days(now)>=3;
+        return preferences.Next.Adapt && !preferences.Plan.Enabled && habits.Days(now)>=RequiredDays && now>=rejected;
     }
     async void AdaptTick(DateTime now)
     {
         if (now>=sampleDue) SaveSample();
         if (ModeBusy() || temporary!=null || manualProfile!=null || now<learnPause || now<adaptRetry ||
             !ddc || !light.IsEnabled || !AdaptiveOn(now)) return;
-        int delta=habits.Level(now)-(int)light.Value;
+        int delta=Suggestion(now)-(int)light.Value;
         if (delta==0) return;
         int value=(int)light.Value+Math.Sign(delta);
         busy=true;
@@ -125,7 +137,7 @@ partial class Luma
             chart.Children.Add(line);
         }
         Get<TextBlock>("LearnInfo").Text="Будни · "+habits.Days(week)+" дн.     Выходные · "+habits.Days(week.AddDays(5))+" дн.\n"+
-            (habits.Days(today)<3?"Нужно 3 дня ручных изменений для этого типа дня.":
+            (habits.Days(today)<RequiredDays?"Нужно дней наблюдений этого типа · "+RequiredDays:
             "Сейчас подходит "+habits.Level(DateTime.Now)+"%. "+(preferences.Plan.Enabled?"У расписания приоритет.":"Можно включить адаптацию."));
     }
     void ClearLearning()
@@ -135,7 +147,7 @@ partial class Luma
         try
         {
             if (habitFile!=null) {File.Delete(habitFile);File.Delete(habitFile+".tmp");}
-            sample=-1;habits=new Habits();DrawLearning();
+            sample=-1;habits=new Habits();DrawLearning();DrawSuggestions();
         }
         catch (Exception) {Notice("Не удалось удалить данные обучения.");}
     }

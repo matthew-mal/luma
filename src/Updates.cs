@@ -89,7 +89,9 @@ partial class Luma
         bool success = false;
         try
         {
-            Version latest = await Releases.Latest();
+            bool beta=preferences.Smart.Beta;
+            Version latest = await Releases.Latest(beta);
+            if(beta!=preferences.Smart.Beta) return;
             bool notify = latest > Releases.Installed && latest != available && latest != skipped;
             available = latest > Releases.Installed && (manual || latest != skipped) ? latest : null;
             if (available != null || !Get<Expander>("Changes").IsExpanded) ShowChanges(available);
@@ -148,8 +150,11 @@ partial class Luma
             byte[] data = await Releases.Download(target);
             bool hidden = !win.IsVisible;
             Backup("update");
+            SaveSample();
+            SaveResources();
             if (beforeIdle >= 0) await RestoreIdle();
             if (temporary != null) await ReleaseTemporary();
+            RestorePolicy();
             DrawShades(DateTime.Now);
             if (keys != null) keys.ReleaseForUpdate();
             await Task.Run(() => UpdateInstaller.Install(data, target, hidden));

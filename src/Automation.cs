@@ -101,7 +101,7 @@ partial class Luma
     async Task ScheduleTick(DateTime now, Func<Task<int>> read, Func<int, Task<int>> write)
     {
         var plan = preferences.Plan;
-        if (safeMode || !plan.Enabled || beforeIdle >= 0 || closing || temporary != null || installing || trial != 0 || busy || brightnessDelta != 0 ||
+        if (Suspended || !plan.Enabled || beforeIdle >= 0 || closing || temporary != null || installing || trial != 0 || busy || brightnessDelta != 0 ||
             pending.Count != 0 || light.IsMouseCaptureWithin) return;
         if (now < pausedUntil || now < retryAt) return;
         pausedUntil = retryAt = DateTime.MinValue;

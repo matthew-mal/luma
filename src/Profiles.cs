@@ -11,6 +11,7 @@ sealed class Profile
 {
     public const int Limit = 8;
     public string Name;
+    public int Glyph, Tint;
     public int Brightness = -1, Color, Hz, Key;
     internal int HardwareContrast = -1;
 
@@ -25,7 +26,8 @@ sealed class Profile
     public XElement ToXml()
     {
         return new XElement("profile", new XAttribute("name", Name), new XAttribute("brightness", Brightness),
-            new XAttribute("color", Color), new XAttribute("hz", Hz), new XAttribute("key", Key),Scene==null?null:Scene.Xml());
+            new XAttribute("color", Color), new XAttribute("hz", Hz), new XAttribute("key", Key),
+            Glyph==0?null:new XAttribute("glyph",Glyph),Tint==0?null:new XAttribute("tint",Tint),Scene==null?null:Scene.Xml());
     }
 
     public static Profile Read(XElement node)
@@ -38,7 +40,7 @@ sealed class Profile
             !int.TryParse((string)node.Attribute("hz"), out hz) || hz < 0 ||
             !int.TryParse((string)node.Attribute("key"), out key) || key != 0 && !Hotkeys.Valid(key) ||
             b < 0 && c == 0 && hz == 0) return null;
-        return new Profile { Name = name, Brightness = b, Color = c, Hz = hz, Key = key, Scene=global::Scene.Read(node.Element("scene")) };
+        return new Profile { Name = name, Brightness = b, Color = c, Hz = hz, Key = key, Glyph=Preferences.Number(node,"glyph",0,5,0),Tint=Preferences.Number(node,"tint",0,4,0),Scene=global::Scene.Read(node.Element("scene")) };
     }
 }
 
@@ -108,7 +110,7 @@ partial class Luma
         var list = Get<UniformGrid>("ProfileChoices");
         list.Children.Clear();
         foreach (var item in drafts)
-            list.Children.Add(Tile(item.Name, item == draft, () => EditProfile(item)));
+            list.Children.Add(DragProfile(item));
         Get<Button>("AddProfile").IsEnabled = drafts.Count < Profile.Limit;
     }
 
@@ -125,6 +127,7 @@ partial class Luma
         Get<Slider>("ProfileLevel").Value = item.Brightness >= 0 ? item.Brightness : light.Value;
         SetProfileLight();
         ShowScene(item.Scene);
+        RenderSymbols();
         readingProfile = false;
         ProfileOptions();
     }
@@ -180,7 +183,7 @@ partial class Luma
         {
             int index = i;
             Profile p = preferences.Profiles[i];
-            var button = Tile(p.Name, false, () => ApplyProfile(index));
+            var button = ProfileTile(p,false,()=>ApplyProfile(index));
             button.MouseRightButtonUp += (sender,e) => { e.Handled = true; TimedMenu(button, p); };
             var hints = new List<string>();
             if (p.Brightness >= 0) hints.Add(p.Brightness + "%");
@@ -216,7 +219,7 @@ partial class Luma
             if (!await SwitchMode(null, null, false)) return;
             ignoredRule = previous;
         }
-        if (item.Hz != 0)
+        if (item.Hz != 0 && !LockedRate)
         {
             busy = true;
             Enable(false);

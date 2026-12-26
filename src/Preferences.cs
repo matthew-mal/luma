@@ -6,6 +6,7 @@ using System.Xml.Linq;
 
 sealed class Preferences
 {
+    public Smart Smart = new Smart();
     public Features Next = new Features();
     public Studio Tools = new Studio();
     public Comfort Extra = new Comfort();
@@ -55,6 +56,7 @@ sealed class Preferences
         var p = ReadXml(xml);
         var check = p.ToXml();
         // Compare with a normalized export so that malformed values cannot silently reset settings.
+        if (xml.Element("smart")==null) check.Element("smart").Remove();
         if (xml.Element("features") == null) check.Element("features").Remove();
         if (xml.Element("studio") == null) check.Element("studio").Remove();
         if (xml.Element("comfort") == null) check.Element("comfort").Remove();
@@ -101,6 +103,7 @@ sealed class Preferences
             var profile = Profile.Read(item);
             if (profile != null) p.Profiles.Add(profile);
         }
+        p.Smart=global::Smart.Read(xml.Element("smart"));
         p.Next = Features.Read(xml.Element("features"),p.Profiles);
         var auto = xml.Element("automation");
         if (auto != null)
@@ -153,6 +156,7 @@ sealed class Preferences
         xml.Add(Extra.Xml());
         xml.Add(Tools.Xml());
         xml.Add(Next.Xml());
+        xml.Add(Smart.Xml());
         return xml;
     }
 

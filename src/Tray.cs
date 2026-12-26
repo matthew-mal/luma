@@ -20,6 +20,7 @@ partial class Luma
     {
         trayMenu = menu;
         SetupScreenTray(menu);
+        SetupSmartMenu(menu);
         menu.Items.Add("Быстрые команды",null,delegate { OpenCommands(); });
         menu.Items.Add("Круговое меню", null, delegate { OpenRing(false); });
         menu.Items.Add("Снять затемнение", null, delegate { Emergency(); });

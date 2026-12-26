@@ -30,6 +30,7 @@ partial class Luma
         studioRunning = true;
         Microsoft.Win32.SystemEvents.SessionSwitch+=OnSession;
         LoadUsage();
+        LoadResources();
         RefreshStudio();
         CleanOldUpdates(handoff);
     }
@@ -40,6 +41,8 @@ partial class Luma
         RenderGroup();
         if (!studioRunning) return;
         LoadHabits();
+        manualTint=false;appliedKelvin=-1;nextTint=DateTime.MinValue;
+        mobileShade=-1;
         shadeOverride.Clear();
         peers.Clear();
         scanAt = cursorSince = DateTime.MinValue;
@@ -64,7 +67,8 @@ partial class Luma
             if (editing && activeTab=="Mobile") ShowPhone();
         }
         RefreshClients();
-        if (safeMode) return;
+        ControlTick(now);
+        if (Suspended) return;
         ScanPeers(now);
         FollowCursor(now);
         DrawShades(now);
@@ -84,6 +88,7 @@ partial class Luma
         CloseBreak();
         SaveSample();
         SaveUsage();
+        SaveResources();
         StopPhone();
     }
 
